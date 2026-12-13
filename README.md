@@ -1,0 +1,2 @@
+# eguruku
+administrasi guru
