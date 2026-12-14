@@ -631,7 +631,8 @@ function memDelete(t, id) {
 }
 /* Emulasi RLS di mode Preview (di Supabase asli dilakukan oleh kebijakan RLS di SQL) */
 const INPUT_T = ['jurnal', 'absensi', 'penilaian', 'nilai', 'bimbingan', 'analisis_soal', 'analisis_jawaban', 'absensi_harian', 'rapor_setting', 'rapor_nilai'];
-function pvScope(t, rows) {
+function pvScope(t, rows, wr = false) {
+  const rd = !wr;
   if (S.role === 'admin' || !S.role) return rows;
   const me = S.user && S.user.id, mine = (MEM.penugasan || []).filter(p => p.guru_id === me), SI = MEM.siswa || [];
   const punya = (m, k) => mine.some(p => p.mapel_id === m && p.kelas_id === k), ampuK = k => mine.some(p => p.kelas_id === k), wali = x => x.guru_wali_id === me, gk = k => (MEM.kelas || []).some(x => x.id === k && x.guru_kelas_id === me);
@@ -643,10 +644,11 @@ function pvScope(t, rows) {
     case 'siswa': return rows.filter(r => wali(r) || ampuK(r.kelas_id) || gk(r.kelas_id));
     case 'absensi_harian': return rows.filter(r => gk(r.kelas_id));
     case 'penugasan': return rows.filter(r => r.guru_id === me);
-    case 'analisis_jawaban': return rows.filter(r => { const a = (MEM.analisis_soal || []).find(x => x.id === r.analisis_id); return !!a && punya(a.mapel_id, a.kelas_id) && SI.some(x => x.id === r.siswa_id && x.kelas_id === a.kelas_id); });
-    case 'rapor_nilai': return rows.filter(r => { const a = (MEM.rapor_setting || []).find(x => x.id === r.rapor_id); return !!a && punya(a.mapel_id, a.kelas_id) && SI.some(x => x.id === r.siswa_id && x.kelas_id === a.kelas_id); });
-    case 'rapor_setting': case 'analisis_soal': case 'jurnal': case 'absensi': case 'penilaian': return rows.filter(r => punya(r.mapel_id, r.kelas_id));
-    case 'nilai': return rows.filter(r => { const p = (MEM.penilaian || []).find(x => x.id === r.penilaian_id); return !!p && punya(p.mapel_id, p.kelas_id); });
+    case 'analisis_jawaban': return rows.filter(r => { const a = (MEM.analisis_soal || []).find(x => x.id === r.analisis_id); return !!a && (punya(a.mapel_id, a.kelas_id) || (rd && gk(a.kelas_id))) && SI.some(x => x.id === r.siswa_id && x.kelas_id === a.kelas_id); });
+    case 'rapor_nilai': return rows.filter(r => { const a = (MEM.rapor_setting || []).find(x => x.id === r.rapor_id); return !!a && (punya(a.mapel_id, a.kelas_id) || (rd && gk(a.kelas_id))) && SI.some(x => x.id === r.siswa_id && x.kelas_id === a.kelas_id); });
+    case 'jurnal': return rows.filter(r => punya(r.mapel_id, r.kelas_id));
+    case 'rapor_setting': case 'analisis_soal': case 'absensi': case 'penilaian': return rows.filter(r => punya(r.mapel_id, r.kelas_id) || (rd && gk(r.kelas_id)));
+    case 'nilai': return rows.filter(r => { const p = (MEM.penilaian || []).find(x => x.id === r.penilaian_id); return !!p && (punya(p.mapel_id, p.kelas_id) || (rd && gk(p.kelas_id))); });
     case 'bimbingan': return rows.filter(r => { const x = SI.find(y => y.id === r.siswa_id); return !!x && (wali(x) || gk(x.kelas_id)); });
   }
   return rows;
@@ -656,7 +658,7 @@ function pvWriteOK(t, row) {
   if (S.role === 'admin') { if (INPUT_T.includes(t)) throw new Error('permission denied for table ' + t); return; }
   if (!INPUT_T.includes(t)) throw new Error('permission denied for table ' + t);
   if (!row) return;
-  if (!pvScope(t, [row]).length || ((t === 'absensi' || t === 'absensi_harian') && !(MEM.siswa || []).some(x => x.id === row.siswa_id && x.kelas_id === row.kelas_id)))
+  if (!pvScope(t, [row], true).length || ((t === 'absensi' || t === 'absensi_harian') && !(MEM.siswa || []).some(x => x.id === row.siswa_id && x.kelas_id === row.kelas_id)))
     throw new Error(`new row violates row-level security policy for table "${t}"`);
 }
 async function dbList(t, o = {}) {
@@ -765,6 +767,7 @@ function seedPreview() {
   let seed = 11; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   const t = today(), now = new Date(), y = now.getFullYear(), mo = now.getMonth() + 1, ganjil = mo >= 7;
   const mk = (name, rows) => { MEM[name] = rows.map(r => ({ id: uid(), created_at: new Date().toISOString(), ...r })); return MEM[name]; };
+  const mka = (name, rows) => { const add = rows.map(r => ({ id: uid(), created_at: new Date().toISOString(), ...r })); MEM[name] = (MEM[name] || []).concat(add); return add; };
   mk('sekolah', [{ nama_sekolah: 'SD Negeri 1 Contoh', npsn: '10000001', nss: '101191901031', alamat: 'Jl. Pendidikan No. 1, Jambi', kecamatan: 'Telanaipura', kota: 'Jambi', kepala_sekolah: 'Drs. Ahmad Fauzi, M.Pd.', nip_kepsek: '19700101 199512 1 001', bobot_tugas: 20, bobot_uh: 25, bobot_uts: 20, bobot_uas: 25, bobot_praktik: 10 }]);
   const ta = mk('tahun_ajaran', [{ tahun: ganjil ? `${y}/${y + 1}` : `${y - 1}/${y}`, semester: ganjil ? 'Ganjil' : 'Genap', aktif: true }])[0];
   const [g1, g2] = mk('pengguna', [{ username: 'guru', nama: 'Siti Rahmawati, S.Pd.', nip: '19900505 201503 2 002', password_hash: 'guru123', aktif: true }, { username: 'guru2', nama: 'Budi Santoso, S.Pd.', nip: '19850212 201001 1 003', password_hash: 'guru123', aktif: true }]);
@@ -807,8 +810,14 @@ function seedPreview() {
   const kc = 'ABCDACBDAB', anS = mk('analisis_soal', [{ kelas_id: k7a.id, mapel_id: mtk.id, tahun_ajaran_id: ta.id, judul: 'Sumatif Pecahan', tanggal: addDays(t, -14), jumlah_soal: 10, jumlah_opsi: 4, kkm: 75, kunci: kc, skor: Array(10).fill(5), jumlah_isian: 2, skor_isian: [5, 5], jumlah_uraian: 2, skor_uraian: [20, 20] }])[0];
   const pb = [.95, .85, .8, .7, .65, .55, .5, .4, .3, .2];
   mk('analisis_jawaban', sis7a.map((s, si) => ({ analisis_id: anS.id, siswa_id: s.id, jawaban: kc.split('').map((c, i) => rnd() < pb[i] + (si % 2 ? .12 : -.12) ? c : 'ABCD'[Math.floor(rnd() * 4)]).join(''), skor_isian: [5, 5].map(m => Math.round(rnd() * m)), skor_uraian: [20, 20].map((m, k) => Math.round(m * Math.min(1, rnd() * .6 + (si % 2 ? .4 : .2) - k * .1))) })));
-  const rps = mk('rapor_setting', [{ kelas_id: k7a.id, mapel_id: mtk.id, tahun_ajaran_id: ta.id, analisis_id: anS.id, pengaturan: { jtp: 6, kktp: 75, asas_src: anS.id } }])[0];
+  const rps = mk('rapor_setting', [{ kelas_id: k7a.id, mapel_id: mtk.id, tahun_ajaran_id: ta.id, analisis_id: anS.id, pengaturan: { jtp: 6, kktp: 75, asas_src: anS.id, tp_desc: ['memahami pecahan senilai', 'membandingkan dan mengurutkan pecahan', 'menjumlahkan pecahan berpenyebut sama', 'mengurangkan pecahan berpenyebut sama', 'menyelesaikan soal cerita pecahan', 'mengubah pecahan ke desimal'] } }])[0];
   mk('rapor_nilai', sis7a.map((s, si) => ({ rapor_id: rps.id, siswa_id: s.id, sikap: 'ABBC'[si % 4], aktif: 1 + (si % 3) })));
+  [[ipa, ['mengenal gaya dan pengaruhnya', 'mengidentifikasi sumber energi', 'menjelaskan perubahan wujud benda']], [pjk, ['melakukan gerak dasar lokomotor', 'melakukan gerak non-lokomotor', 'melakukan permainan bola kecil']]].forEach(([mid, desc]) => {
+    const rs2 = mka('rapor_setting', [{ kelas_id: k7a.id, mapel_id: mid, tahun_ajaran_id: ta.id, pengaturan: { jtp: 3, kktp: 75, absen: 'auto', tp_desc: desc } }])[0];
+    const pn2 = mka('penilaian', [['Sumatif TP', 1], ['Sumatif TP', 2], ['Sumatif TP', 3], ['ASTS', null], ['ASAS', null]].map(([jenis, tp_ke], i) => ({ kelas_id: k7a.id, mapel_id: mid, tahun_ajaran_id: ta.id, jenis, tp_ke, judul: jenis === 'Sumatif TP' ? `Sumatif TP ${tp_ke}` : jenis, tanggal: addDays(t, -30 + i * 3) })));
+    mka('nilai', pn2.flatMap(pp => sis7a.map(st => ({ penilaian_id: pp.id, siswa_id: st.id, nilai: Math.round(58 + rnd() * 40) }))));
+    mka('rapor_nilai', sis7a.map((st, si) => ({ rapor_id: rs2.id, siswa_id: st.id, sikap: 'ABBC'[si % 4], aktif: 1 + (si % 3) })));
+  });
   mk('jurnal', [[-1, k7a, 'Bilangan bulat dan operasinya', 'Ceramah, tanya jawab, latihan soal', '1-2'], [-3, kl[1], 'Pecahan senilai', 'Diskusi kelompok dan presentasi', '2-3'], [-7, k7a, 'Perbandingan', 'Pembelajaran berbasis masalah', '1-2']].map(([off, k, materi, kegiatan, jam_ke]) => ({ tanggal: addDays(t, off), kelas_id: k.id, mapel_id: mtk.id, jam_ke, materi, kegiatan, catatan: 'Siswa antusias mengikuti pembelajaran.' })).concat([{ tanggal: addDays(t, -2), kelas_id: kl[0].id, mapel_id: ipa, jam_ke: '3-4', materi: 'Gaya dan gerak benda', kegiatan: 'Praktikum sederhana dan diskusi', catatan: null }]));
   const w = MEM.siswa.filter(s => s.kelas_id === kl[0].id).slice(0, 4).concat(MEM.siswa.filter(s => s.kelas_id === kl[1].id).slice(0, 1));
   mk('bimbingan', [[0, 'Akademik', 'Kesulitan operasi pecahan', 'Nilai UH 1 di bawah KKM, sering ragu saat mengerjakan soal cerita.', 'Remedial dan latihan tambahan 2x seminggu.', 'Proses', -5], [0, 'Karakter', 'Kedisiplinan', 'Beberapa kali terlambat masuk kelas pada jam pertama.', 'Komunikasi dengan orang tua.', 'Selesai', -9], [1, 'Keterampilan', 'Minat ekstrakurikuler', 'Menunjukkan bakat di bidang seni lukis.', 'Disarankan mengikuti ekskul seni rupa.', 'Baru', -3], [2, 'Akademik', 'Motivasi belajar', 'Perlu dorongan agar aktif bertanya di kelas.', 'Beri tugas presentasi singkat.', 'Proses', -2], [3, 'Karakter', 'Kerja sama', 'Mudah bekerja dalam kelompok dan membantu teman.', 'Dipercaya menjadi ketua kelompok.', 'Selesai', -12]].map(([si, aspek, topik, catatan, tindak_lanjut, status, off]) => ({ siswa_id: w[si].id, tanggal: addDays(t, off), aspek, topik, catatan, tindak_lanjut, status })));
@@ -1840,8 +1849,8 @@ ACT.rkXlsx = async el => {
 /* ================================ BUKU NILAI + NILAI RAPOR ================================ */
 /* Satu alur nilai: Penilaian (Sumatif TP / ASTS / ASAS / Tugas / Praktik) \u2192 Pengaturan Rapor \u2192 Sikap & Kehadiran \u2192 Nilai Rapor & Cetak.
    Kolom TP, ASTS, ASAS di rapor diambil langsung dari Buku Nilai (atau Analisis Soal), S/I/A dari Daftar Hadir \u2192 semua nilai sinkron. */
-const RP_DEF = { b_sh: 50, b_asts: 15, b_asas: 20, b_hadir: 5, b_sikap: 5, b_aktif: 5, jtp: 12, kktp: 75, hari: 100, sh_max: 88, sh_min: 73, asts_max: 88, asts_min: 73, asas_max: 88, asas_min: 73, sk_A: 90, sk_B: 85, sk_C: 80, sk_D: 75, ak_1: 70, ak_2: 65, ak_3: 60, tgl: '', dari: '', sampai: '', absen: 'auto', asts_src: '', asas_src: '' };
-const RP_TXT = ['tgl', 'dari', 'sampai', 'absen', 'asts_src', 'asas_src'];
+const RP_DEF = { b_sh: 50, b_asts: 15, b_asas: 20, b_hadir: 5, b_sikap: 5, b_aktif: 5, jtp: 12, kktp: 75, hari: 100, sh_max: 88, sh_min: 73, asts_max: 88, asts_min: 73, asas_max: 88, asas_min: 73, sk_A: 90, sk_B: 85, sk_C: 80, sk_D: 75, ak_1: 70, ak_2: 65, ak_3: 60, tgl: '', dari: '', sampai: '', absen: 'auto', asts_src: '', asas_src: '', tmpl_capai: 'Menunjukkan penguasaan yang baik dalam', tmpl_belum: 'Perlu bimbingan dalam' };
+const RP_TXT = ['tgl', 'dari', 'sampai', 'absen', 'asts_src', 'asas_src', 'tmpl_capai', 'tmpl_belum'];
 const RP_BOBOT = [['b_sh', 'Sumatif Harian (%)'], ['b_asts', 'ASTS (%)'], ['b_asas', 'ASAS (%)'], ['b_hadir', 'Kehadiran (%)'], ['b_sikap', 'Sikap (%)'], ['b_aktif', 'Keaktifan (%)']];
 const rpNum = v => (v == null || v === '' || isNaN(Number(v))) ? null : Number(v);
 const rpSem = () => { const t = taAktif(); return t ? (t.semester === 'Genap' ? 2 : 1) : '-'; };
@@ -1850,6 +1859,8 @@ const rpCfg = r => {
   const p = r.pengaturan || {}, c = { ...RP_DEF, kktp: kkmOf(r.mapel_id), ...p };
   Object.keys(RP_DEF).forEach(k => { if (!RP_TXT.includes(k)) c[k] = Number(c[k]) || 0; });
   c.jtp = Math.min(12, Math.max(1, c.jtp || 12));
+  c.tp_desc = Array.isArray(p.tp_desc) ? p.tp_desc.map(x => String(x == null ? '' : x)) : [];
+  if (!c.tmpl_capai) c.tmpl_capai = RP_DEF.tmpl_capai; if (!c.tmpl_belum) c.tmpl_belum = RP_DEF.tmpl_belum;
   if (!c.dari || !c.sampai) [c.dari, c.sampai] = rpPeriode();
   if (p.asas_src === undefined && r.analisis_id) c.asas_src = r.analisis_id;   // kompatibel versi sebelumnya
   return c;
@@ -1858,14 +1869,14 @@ const jnCls = j => 'j-' + String(j).replace(/\s/g, '');
 const pnLabel = p => p.jenis === 'Sumatif TP' ? `Sumatif TP ${p.tp_ke || '?'}` : p.tp_ke ? `${p.jenis} \u2022 TP ${p.tp_ke}` : p.jenis;
 
 function nlDefaults() {
-  const n = S.nl; if (isAdmin()) n.tab = 'rapor';
-  if (!['atur', 'input', 'sikap', 'rapor'].includes(n.tab)) n.tab = 'atur';
-  const ks = kelasScope();
+  const n = S.nl, adm = isAdmin(), ks = kelasScope();
   if (!n.kelas || !ks.some(k => k.id === n.kelas)) n.kelas = ks[0]?.id || '';
+  const okTab = adm ? ['rapor', 'semua'] : ['atur', 'input', 'sikap', 'rapor', ...(isGK(n.kelas) ? ['semua'] : [])];
+  if (!okTab.includes(n.tab)) n.tab = adm ? 'rapor' : 'atur';
   if (!n.mapel || !mapelFor(n.kelas).some(m => m.id === n.mapel)) n.mapel = mapelFor(n.kelas)[0]?.id || '';
 }
-async function nlData() {
-  const { kelas, mapel } = S.nl, ta = taAktif();
+async function nlData(kelas = S.nl.kelas, mapel = S.nl.mapel) {
+  const ta = taAktif();
   const f = [['kelas_id', 'eq', kelas], ['mapel_id', 'eq', mapel]]; if (ta) f.push(['tahun_ajaran_id', 'eq', ta.id]);
   const pen = await dbList('penilaian', { f, order: [['tanggal'], ['created_at']] }); S._pen = pen;
   const nilai = pen.length ? await dbList('nilai', { f: [['penilaian_id', 'in', pen.map(p => p.id)]] }) : [];
@@ -1974,12 +1985,12 @@ async function rpAbsen(c, kelas, mapel) {
   rows.forEach(r => { const o = m.get(r.siswa_id) || { S: 0, I: 0, A: 0 }; if (o[r.status] != null) o[r.status]++; m.set(r.siswa_id, o); });
   return { m, hari: new Set(rows.map(r => r.tanggal)).size, sumber: har ? 'Absensi Harian (guru kelas)' : 'Absensi per mapel' };
 }
-async function rpData() {
-  const { kelas, mapel } = S.nl, ta = taAktif();
-  const { pen, nm, sis } = await nlData();
+async function rpData(kelas = S.nl.kelas, mapel = S.nl.mapel, create = !isAdmin()) {
+  const ta = taAktif();
+  const { pen, nm, sis } = await nlData(kelas, mapel);
   const f = [['kelas_id', 'eq', kelas], ['mapel_id', 'eq', mapel]]; if (ta) f.push(['tahun_ajaran_id', 'eq', ta.id]);
   let rec = (await dbList('rapor_setting', { f }))[0] || null;
-  if (!rec && !isAdmin()) [rec] = await dbInsert('rapor_setting', [{ kelas_id: kelas, mapel_id: mapel, tahun_ajaran_id: ta ? ta.id : null, pengaturan: {} }]);
+  if (!rec && create) [rec] = await dbInsert('rapor_setting', [{ kelas_id: kelas, mapel_id: mapel, tahun_ajaran_id: ta ? ta.id : null, pengaturan: {} }]);
   if (!rec) return { rec: null, sis };
   const cfg = rpCfg(rec);
   const [nil, anList] = await Promise.all([dbList('rapor_nilai', { f: [['rapor_id', 'eq', rec.id]] }), dbList('analisis_soal', { f, order: [['tanggal', false]] })]);
@@ -2003,6 +2014,14 @@ async function rpData() {
   return { rec, sis, cfg, vals, store, anList, ab, pen, tpKosong, tpLebih, nAsts: pAsts.length, nAsas: pAsas.length };
 }
 
+/* Deskripsi capaian kompetensi per siswa: TP bernilai >= KKTP -> tercapai, selain itu -> perlu bimbingan */
+const rpGabung = a => a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' dan ' + a[a.length - 1];
+function rpDesc(c, r) {
+  const ok = [], bad = [];
+  r.tp.forEach((x, k) => { if (x == null) return; const t = (c.tp_desc[k] || '').trim() || `TP ${k + 1}`; (x >= c.kktp ? ok : bad).push(t); });
+  const out = []; if (ok.length) out.push(`${c.tmpl_capai} ${rpGabung(ok)}`); if (bad.length) out.push(`${c.tmpl_belum} ${rpGabung(bad)}`);
+  return out.length ? out.join('. ') + '.' : '';
+}
 function rpHitung(c, sis, vals) {
   const n = c.jtp, int = v => Math.max(0, Math.round(Number(v) || 0));
   const rows = sis.map(s => { const v = vals.get(s.id) || {}; return { s, tp: Array.from({ length: n }, (_, k) => rpNum((v.tp || [])[k])), asts: rpNum(v.asts), asas: rpNum(v.asas), S: int(v.sakit), I: int(v.izin), A: int(v.alpa), sikap: v.sikap || '', aktif: v.aktif ? String(v.aktif) : '' }; });
@@ -2023,6 +2042,53 @@ function rpHitung(c, sis, vals) {
   return { rows, mm: { sh, at, as }, avg: P.length ? P.reduce((s, r) => s + r.akhir, 0) / P.length : null, N: P.length };
 }
 
+/* ---- Tab 5: Rekap Nilai Rapor Semua Mapel (guru kelas & admin, hanya baca) ---- */
+const nlMapelKelas = kelas => { const ids = new Set([...D.jadwal.filter(j => j.kelas_id === kelas).map(j => j.mapel_id), ...D.penugasan.filter(p => p.kelas_id === kelas).map(p => p.mapel_id)]); return [...ids].map(id => M(id)).filter(Boolean).sort(byNama); };
+async function rpSemuaData(kelas) {
+  const sis = D.siswa.filter(s => s.kelas_id === kelas && s.aktif !== false).sort(byNama), ms = nlMapelKelas(kelas);
+  const res = await Promise.all(ms.map(async m => {
+    try { const ctx = await rpData(kelas, m.id, false); if (!ctx.rec) return { m, ok: false }; const H = rpHitung(ctx.cfg, ctx.sis, ctx.vals); return { m, ok: true, H, cfg: ctx.cfg, by: new Map(H.rows.map(r => [r.s.id, r])) }; }
+    catch (e) { return { m, ok: false, err: e }; }
+  }));
+  const rows = sis.map((st, i) => {
+    const v = res.map(x => x.ok && x.by.get(st.id) && x.by.get(st.id).ada ? x.by.get(st.id).akhir : null), a = v.filter(x => x != null);
+    return { s: st, no: i + 1, v, jml: a.reduce((x, y) => x + y, 0), rata: a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, n: a.length };
+  });
+  const P = rows.filter(r => r.n).sort((a, b) => b.jml - a.jml); P.forEach((r, i) => { r.rank = i > 0 && P[i - 1].jml === r.jml ? P[i - 1].rank : i + 1; });
+  return { kelas, sis, res, rows, avgMapel: res.map(x => x.ok && x.H.avg != null ? x.H.avg : null) };
+}
+async function rpSemuaHTML(kelas) {
+  if (!kelas) return `<div class="card">${empty('trophy', 'Belum ada kelas', 'Pilih kelas terlebih dahulu.')}</div>`;
+  const Dt = await rpSemuaData(kelas); S._rs = Dt;
+  if (!Dt.res.length) return `<div class="card">${empty('trophy', 'Belum ada mapel', 'Belum ada mapel yang dijadwalkan atau ditugaskan di kelas ini.')}</div>`;
+  const head = Dt.res.map(x => `<th class="c" title="${esc(x.m.nama)}">${esc(x.m.nama)}${x.ok ? '' : '<br><small style="color:var(--bad)">belum diisi</small>'}</th>`).join('');
+  const cell = (x, v) => v == null ? '<span class="muted">-</span>' : `<b style="color:${v >= x.cfg.kktp ? 'var(--ink)' : 'var(--bad)'}">${v}</b>`;
+  const body = Dt.rows.map(r => `<tr><td class="c muted">${r.no}</td><td><div class="who">${avatar(r.s.nama)}<div><b>${esc(r.s.nama)}</b><small>${esc(r.s.nisn || r.s.nis || '')}</small></div></div></td>${Dt.res.map((x, i) => `<td class="c">${x.ok ? cell(x, r.v[i]) : '<span class="muted">-</span>'}</td>`).join('')}<td class="c"><b>${r.n ? r.jml : '-'}</b></td><td class="c">${r.rata == null ? '-' : f1(r.rata)}</td><td class="c">${r.rank || '-'}</td></tr>`).join('');
+  const foot = `<tr><td></td><td><b>Rata-rata kelas</b></td>${Dt.avgMapel.map(v => `<td class="c"><b>${v == null ? '-' : f1(v)}</b></td>`).join('')}<td></td><td class="c"><b>${(() => { const a = Dt.rows.filter(r => r.rata != null); return a.length ? f1(a.reduce((x, r) => x + r.rata, 0) / a.length) : '-'; })()}</b></td><td></td></tr>`;
+  const diisi = Dt.res.filter(x => x.ok).length;
+  return `<div class="card"><div class="toolbar" style="margin:0 0 12px"><span class="cnt">${Dt.res.length} mapel &bull; ${diisi} sudah diatur guru</span><span class="muted" style="font-size:12px">Nilai Akhir rapor tiap mapel (merah = di bawah KKTP mapel tersebut). Hanya baca.</span><span class="sp"></span><button class="btn pri" data-act="rsPrint">${ic('print', 16)} Cetak</button><button class="btn" data-act="rsXlsx">${ic('dl', 16)} Ekspor Excel</button></div>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">No</th><th>Nama Siswa</th>${head}<th class="c">Jumlah</th><th class="c">Rata-rata</th><th class="c">Peringkat</th></tr></thead><tbody>${body}${foot}</tbody></table></div></div>`;
+}
+const rsTable = Dt => ({
+  head: ['No', 'NISN', 'Nama Siswa', ...Dt.res.map(x => x.m.nama), 'Jumlah', 'Rata-rata', 'Peringkat'],
+  body: [...Dt.rows.map(r => [r.no, r.s.nisn || r.s.nis || '', r.s.nama, ...r.v.map(v => v == null ? '-' : v), r.n ? r.jml : '-', r.rata == null ? '-' : f1(r.rata), r.rank || '-']),
+    ['', '', 'Rata-rata kelas', ...Dt.avgMapel.map(v => v == null ? '-' : f1(v)), '', '', '']]
+});
+ACT.rsPrint = () => {
+  const Dt = S._rs; if (!Dt) return; const t = rsTable(Dt), kid = Dt.kelas;
+  printHTML('REKAP NILAI RAPOR SEMUA MATA PELAJARAN', `<p class="meta">Kelas ${esc(K(kid)?.nama || '-')} &bull; Semester ${rpSem()} &bull; Tahun Ajaran ${esc(taAktif() ? taAktif().tahun : '-')}</p>${tableHTML(t.head, t.body)}<p style="font-size:10px;margin-top:6px">Nilai Akhir rapor tiap mata pelajaran; tanda "-" berarti belum ada nilai.</p>`, true, ttdOf(isAdmin() ? gkOf(kid) : null, 'Guru Kelas'));
+};
+ACT.rsXlsx = async el => {
+  const Dt = S._rs; if (!Dt) return; el.disabled = true;
+  try {
+    const X = await loadXLSX(), t = rsTable(Dt), ws = X.utils.aoa_to_sheet([['REKAP NILAI RAPOR SEMUA MATA PELAJARAN'], [`Kelas ${K(Dt.kelas)?.nama || '-'} / Semester ${rpSem()} / ${taAktif() ? taAktif().tahun : '-'}`], [], t.head, ...t.body]);
+    ws['!cols'] = t.head.map((_, i) => ({ wch: i === 2 ? 28 : i === 1 ? 12 : 12 }));
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Rekap Semua Mapel');
+    X.writeFile(wb, `rekap-nilai-rapor-${K(Dt.kelas)?.nama || ''}.xlsx`.replace(/[\\/:*?"<>|]/g, '-'));
+  } catch (e) { toastErr(e); }
+  el.disabled = false;
+};
+
 /* ---- Tab 2: Pengaturan Rapor ---- */
 const rpF = (k, l, x = {}) => ({ k, l, t: 'number', min: 0, max: 100, step: 'any', ...x });
 function rpAtur(ctx) {
@@ -2040,9 +2106,12 @@ function rpAtur(ctx) {
     ${ctx.ab ? `<p class="muted rp-desc" style="margin-top:6px">Daftar Hadir mencatat <b>${ctx.ab.hari} hari</b> pada periode ini (${ctx.ab.sumber}).</p>` : ''}`)}
   ${sec(4, 'Nilai Harapan (Konversi)', 'Nilai asli tertinggi dan terendah dihitung otomatis dari data, lalu dikonversi linear ke rentang harapan berikut.', [['sh', 'Sumatif Harian'], ['asts', 'ASTS'], ['asas', 'ASAS']].flatMap(([k, l]) => [rpF(k + '_max', `${l}: harapan tertinggi`), rpF(k + '_min', `${l}: harapan terendah`)]))}
   ${sec(5, 'Konversi Sikap dan Keaktifan', '', [...['A', 'B', 'C', 'D'].map(x => rpF('sk_' + x, `Sikap ${x} = nilai`)), ...[1, 2, 3].map(x => rpF('ak_' + x, `Keaktifan ${x} = nilai`))])}
+  ${sec(6, 'Tujuan Pembelajaran (TP) dan Deskripsi Capaian', 'Tulis tujuan tiap TP. Deskripsi capaian rapor tiap siswa dibuat otomatis: TP dengan nilai >= KKTP masuk kalimat "tercapai", TP di bawah KKTP masuk kalimat "perlu bimbingan".', [],
+    `<div class="rp-g2">${Array.from({ length: c.jtp }, (_, k) => `<div class="fld"><label>TP ${k + 1}</label><input name="tp_desc_${k}" value="${esc(c.tp_desc[k] || '')}" placeholder="mis. memahami konsep pecahan senilai"></div>`).join('')}</div>
+     <div class="rp-g2" style="margin-top:6px">${fieldHTML({ k: 'tmpl_capai', l: 'Kalimat awal untuk TP tercapai', t: 'text' }, c.tmpl_capai)}${fieldHTML({ k: 'tmpl_belum', l: 'Kalimat awal untuk TP belum tercapai', t: 'text' }, c.tmpl_belum)}</div>`)}
   <div class="toolbar" style="justify-content:flex-end;margin:0"><button class="btn pri" type="submit">${ic('ok', 16)} Simpan Pengaturan</button></div></form>`;
 }
-const rpFields = () => [...RP_BOBOT.map(([k]) => rpF(k, '')), rpF('jtp', ''), rpF('kktp', ''), rpF('hari', ''), ...['tgl', 'dari', 'sampai'].map(k => ({ k, t: 'date' })), ...['sh', 'asts', 'asas'].flatMap(k => [rpF(k + '_max', ''), rpF(k + '_min', '')]), ...['A', 'B', 'C', 'D'].map(x => rpF('sk_' + x, '')), ...[1, 2, 3].map(x => rpF('ak_' + x, ''))];
+const rpFields = () => [{ k: 'tmpl_capai', t: 'text' }, { k: 'tmpl_belum', t: 'text' }, ...RP_BOBOT.map(([k]) => rpF(k, '')), rpF('jtp', ''), rpF('kktp', ''), rpF('hari', ''), ...['tgl', 'dari', 'sampai'].map(k => ({ k, t: 'date' })), ...['sh', 'asts', 'asas'].flatMap(k => [rpF(k + '_max', ''), rpF(k + '_min', '')]), ...['A', 'B', 'C', 'D'].map(x => rpF('sk_' + x, '')), ...[1, 2, 3].map(x => rpF('ak_' + x, ''))];
 INP.rpTot = () => { const f = $('form[data-form=rpAtur]'); if (!f) return; const t = RP_BOBOT.reduce((s, [k]) => s + (Number(f.elements[k].value) || 0), 0), e = $('#rpTot'); if (e) { e.textContent = t + '%'; e.style.color = t === 100 ? 'var(--ok)' : 'var(--bad)'; } };
 FORM.rpAtur = async f => {
   const rec = S._rp?.rec; if (!rec || isAdmin()) return;
@@ -2055,7 +2124,7 @@ FORM.rpAtur = async f => {
     if (v.dari && v.sampai && v.dari > v.sampai) throw new Error('Periode absen: tanggal "dari" melewati "sampai"');
     for (const k of ['sh', 'asts', 'asas']) if (v[k + '_min'] != null && v[k + '_max'] != null && v[k + '_min'] > v[k + '_max']) throw new Error('Nilai harapan terendah tidak boleh melebihi tertinggi');
     const cfg = {}; Object.keys(RP_DEF).forEach(k => { cfg[k] = v[k] == null ? RP_DEF[k] : v[k]; });
-    cfg.jtp = Math.round(cfg.jtp); cfg.absen = f.elements.absen.value; cfg.asts_src = f.elements.asts_src.value; cfg.asas_src = f.elements.asas_src.value;
+    cfg.jtp = Math.round(cfg.jtp); cfg.tp_desc = Array.from({ length: 12 }, (_, k) => { const e = f.elements['tp_desc_' + k]; return e ? e.value.trim() : ((rec.pengaturan || {}).tp_desc || [])[k] || ''; }); cfg.absen = f.elements.absen.value; cfg.asts_src = f.elements.asts_src.value; cfg.asas_src = f.elements.asas_src.value;
     btn.disabled = true;
     await dbUpdate('rapor_setting', rec.id, { pengaturan: cfg, analisis_id: cfg.asas_src || null });
     toast('Pengaturan rapor tersimpan'); renderView(true);
@@ -2115,8 +2184,21 @@ const RP_CSS = `.rp-doc{font-family:'Times New Roman',serif;color:#111;font-size
 .rp-doc .g1{background:#ffc000}.rp-doc .g2{background:#b4a7d6}.rp-doc .g3{background:#f8cbad}.rp-doc .g4{background:#c6e0b4}.rp-doc .g5{background:#ffe699}
 .rp-doc .kt{margin-top:10px}.rp-doc .kt th,.rp-doc .kt td{border:1px solid #333;padding:2px 6px;font-size:8px;text-align:center}.rp-doc .kt td.l{text-align:left}.rp-doc .hp{color:#c00000}
 .rp-doc .bb{font-size:8.5px;margin-top:4px;color:#555}
+.rp-doc .dt{width:100%;margin-top:8px}.rp-doc .dt th,.rp-doc .dt td{border:1px solid #333;padding:3px 6px;font-size:9.5px;text-align:left;vertical-align:top;line-height:1.3}.rp-doc .dt tr{page-break-inside:avoid}.rp-doc .dt th{background:#f2f2f2;text-align:center}.rp-doc .dt td.c{text-align:center}.rp-doc.pb{page-break-before:always;margin-top:22px}
 .rp-doc .ttd{display:flex;justify-content:space-between;margin-top:18px;font-size:11px}.rp-doc .ttd div{text-align:center;width:36%;line-height:1.5}.rp-doc .ttd i{display:block;height:48px}`;
 const rpCols = n => { const u = [2, 9, 5, ...Array(n).fill(1.75), 2.4, 2.4, ...Array(n).fill(1.75), 2.4, 2.4, 3, 1.5, 1.5, 1.5, 3.2, 2.4, 2.8, 2.8, 3.2, 3.4, 3.6, 3], t = u.reduce((x, y) => x + y, 0); return u.map(x => `<col style="width:${(x / t * 100).toFixed(2)}%">`).join(''); };
+function rpDescDoc(ctx, H) {
+  const c = ctx.cfg, s = D.sekolah || {}, ta = taAktif(), g = guruTtd(isAdmin() ? guruIdOf(S.nl.mapel, S.nl.kelas) : null);
+  const tpRows = Array.from({ length: c.jtp }, (_, k) => `<tr><td class="c">TP ${k + 1}</td><td>${esc(c.tp_desc[k] || '-')}</td></tr>`).join('');
+  const rows = H.rows.map((r, i) => `<tr><td class="c">${i + 1}</td><td>${esc(r.s.nama)}</td><td class="c">${r.akhir == null ? '' : r.akhir}</td><td>${esc(rpDesc(c, r))}</td></tr>`).join('');
+  return `<div class="rp-doc pb"><h1>DESKRIPSI CAPAIAN KOMPETENSI</h1>
+  <table class="inf"><tr><td>Satuan Pendidikan</td><td>: ${esc(s.nama_sekolah || '-')}</td></tr><tr><td>Kelas / Semester</td><td>: ${esc(K(S.nl.kelas)?.nama || '-')} / ${rpSem()}</td></tr><tr><td>Mata Pelajaran</td><td>: ${esc(M(S.nl.mapel)?.nama || '-')}</td></tr><tr><td>Tahun Ajaran</td><td>: ${esc(ta ? ta.tahun : '-')}</td></tr></table>
+  <table class="dt" style="width:60%"><thead><tr><th style="width:12%">TP</th><th>Tujuan Pembelajaran</th></tr></thead><tbody>${tpRows}</tbody></table>
+  <table class="dt"><thead><tr><th style="width:4%">No</th><th style="width:20%">Nama Murid</th><th style="width:8%">Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="bb">TP tercapai bila nilai TP >= KKTP (${c.kktp}). TP tanpa nilai tidak dimasukkan dalam deskripsi.</div>
+  <div class="ttd"><div>Mengetahui<br>Kepala Sekolah<i></i><b><u>${esc(s.kepala_sekolah || '..............')}</u></b><br>NIP. ${esc(s.nip_kepsek || '-')}</div>
+  <div>${tempatTgl(fmtD(c.tgl || today()), s)}<br>${esc(jabOf(S.nl.mapel))}<i></i><b><u>${esc(g.nama || '..............')}</u></b><br>NIP. ${esc(g.nip || '-')}</div></div></div>`;
+}
 function rpDoc(ctx, H) {
   const c = ctx.cfg, n = c.jtp, s = D.sekolah || {}, kls = K(S.nl.kelas)?.nama || '-', mp = M(S.nl.mapel)?.nama || '-', ta = taAktif();
   const g = guruTtd(isAdmin() ? guruIdOf(S.nl.mapel, S.nl.kelas) : null), tps = Array.from({ length: n }, (_, k) => `<th>TP<br>${k + 1}</th>`).join('');
@@ -2139,13 +2221,13 @@ function rpHasil(ctx) {
   const H = rpHitung(ctx.cfg, ctx.sis, ctx.vals); S._rpH = H;
   return `<div class="card" style="margin-bottom:14px">${rpSinkronInfo(ctx)}<h3 style="color:var(--ink);margin-bottom:6px">Cetak dan Ekspor</h3><p class="muted" style="margin-bottom:10px">Dicetak pada kertas A4 mendatar. Matikan <i>Headers and footers</i> pada dialog cetak agar rapi.</p>
   <div class="toolbar" style="margin:0"><button class="btn pri" data-act="rpPrint">${ic('print', 16)} Cetak / Simpan PDF</button><button class="btn" data-act="rpXlsx">${ic('dl', 16)} Ekspor ke Excel (.xlsx)</button><span class="sp"></span><span class="cnt">${H.N}/${ctx.sis.length} siswa berisi nilai \u2022 Rata-rata ${H.avg == null ? '-' : f1(H.avg)}</span></div></div>
-  <div class="card rp-wrap"><style>${RP_CSS}</style>${rpDoc(ctx, H)}</div>`;
+  <div class="card rp-wrap"><style>${RP_CSS}</style>${rpDoc(ctx, H)}${rpDescDoc(ctx, H)}</div>`;
 }
 ACT.rpPrint = () => {
   const ctx = S._rp, H = S._rpH; if (!ctx || !H) return;
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
   const d = f.contentWindow.document; d.open();
-  d.write(`<html><head><title>Daftar Nilai Rapor - ${esc(K(S.nl.kelas)?.nama || '')} - ${esc(M(S.nl.mapel)?.nama || '')}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0}${RP_CSS}</style></head><body>${rpDoc(ctx, H)}</body></html>`);
+  d.write(`<html><head><title>Daftar Nilai Rapor - ${esc(K(S.nl.kelas)?.nama || '')} - ${esc(M(S.nl.mapel)?.nama || '')}</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0}${RP_CSS}</style></head><body>${rpDoc(ctx, H)}${rpDescDoc(ctx, H)}</body></html>`);
   d.close();
   setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toastErr(e); } setTimeout(() => f.remove(), 2000); }, 350);
 };
@@ -2171,6 +2253,8 @@ ACT.rpXlsx = async el => {
     ws['!merges'] = M_.filter(x => x.e.c > x.s.c || x.e.r > x.s.r);
     ws['!cols'] = h1.map((_, i) => ({ wch: i === 1 ? 26 : i === 2 ? 12 : 7 }));
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Nilai Rapor');
+    const dws = X.utils.aoa_to_sheet([['DESKRIPSI CAPAIAN KOMPETENSI'], [], ['TP', 'Tujuan Pembelajaran'], ...Array.from({ length: n }, (_, k) => [`TP ${k + 1}`, c.tp_desc[k] || '']), [], ['No', 'Nama Murid', 'Nilai Akhir', 'Capaian Kompetensi'], ...H.rows.map((r, i) => [i + 1, r.s.nama, e(r.akhir), rpDesc(c, r)])]);
+    dws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 12 }, { wch: 110 }]; X.utils.book_append_sheet(wb, dws, 'Deskripsi Capaian');
     X.writeFile(wb, `nilai-rapor-${K(S.nl.kelas)?.nama || ''}-${M(S.nl.mapel)?.nama || ''}.xlsx`.replace(/[\\/:*?"<>|]/g, '-'));
   } catch (e) { toastErr(e); }
   el.disabled = false;
@@ -2179,17 +2263,20 @@ ACT.rpXlsx = async el => {
 PAGES.nilai = {
   async render() {
     nlDefaults(); const n = S.nl, adm = isAdmin(); S._rp = null; S._rpH = null;
-    const ctl = `<div class="toolbar" style="margin:0">${selCtl('nl.kelas', kOpts(), n.kelas)}${selCtl('nl.mapel', mOpts(n.kelas), n.mapel)}<span class="badge b-vio">${esc(taAktif() ? `${taAktif().tahun} \u2022 Semester ${rpSem()}` : 'Tahun ajaran belum diatur')}</span>${adm && n.mapel ? `<span class="badge b-vio">Guru: ${esc(guruNama(guruIdOf(n.mapel, n.kelas)))}</span>` : ''}</div>`;
-    const tabs = adm ? '' : `<div class="tabs">${[['atur', '1. Pengaturan Rapor'], ['input', '2. Input Nilai'], ['sikap', '3. Sikap & Kehadiran'], ['rapor', '4. Nilai Rapor & Cetak']].map(([v, l]) => `<button class="tab ${n.tab === v ? 'on' : ''}" data-act="tab" data-p="nl.tab" data-v="${v}">${l}</button>`).join('')}</div>`;
+    const semua = n.tab === 'semua';
+    const ctl = `<div class="toolbar" style="margin:0">${selCtl('nl.kelas', kOpts(), n.kelas)}${semua ? '' : selCtl('nl.mapel', mOpts(n.kelas), n.mapel)}<span class="badge b-vio">${esc(taAktif() ? `${taAktif().tahun} \u2022 Semester ${rpSem()}` : 'Tahun ajaran belum diatur')}</span>${adm && n.mapel && !semua ? `<span class="badge b-vio">Guru: ${esc(guruNama(guruIdOf(n.mapel, n.kelas)))}</span>` : ''}</div>`;
+    const tabList = adm ? [['rapor', 'Nilai Rapor per Mapel'], ['semua', 'Rekap Semua Mapel']] : [['atur', '1. Pengaturan Rapor'], ['input', '2. Input Nilai'], ['sikap', '3. Sikap & Kehadiran'], ['rapor', '4. Nilai Rapor & Cetak'], ...(isGK(n.kelas) ? [['semua', '5. Rekap Semua Mapel']] : [])];
+    const tabs = `<div class="tabs">${tabList.map(([v, l]) => `<button class="tab ${n.tab === v ? 'on' : ''}" data-act="tab" data-p="nl.tab" data-v="${v}">${l}</button>`).join('')}</div>`;
     let body;
-    if (!n.kelas || !n.mapel) body = `<div class="card">${empty('chart', adm ? 'Belum ada pengampu' : 'Belum ada mapel & kelas', adm ? 'Tetapkan guru pengampu di menu Mata Pelajaran.' : 'Admin menetapkan mapel & kelas Anda di menu Mata Pelajaran.')}</div>`;
+    if (semua) body = await rpSemuaHTML(n.kelas);
+    else if (!n.kelas || !n.mapel) body = `<div class="card">${empty('chart', adm ? 'Belum ada pengampu' : 'Belum ada mapel & kelas', adm ? 'Tetapkan guru pengampu di menu Mata Pelajaran.' : 'Admin menetapkan mapel & kelas Anda di menu Mata Pelajaran.')}</div>`;
     else if (n.tab === 'input') body = `<div class="card">${await nlInput()}</div>`;
     else {
       const ctx = await rpData();
       if (!ctx.rec) body = `<div class="card">${empty('trophy', 'Belum ada nilai rapor', 'Guru pengampu belum membuka Buku Nilai untuk kelas dan mapel ini.')}</div>`;
       else { S._rp = ctx; body = n.tab === 'atur' ? `<div class="card">${rpAtur(ctx)}</div>` : n.tab === 'sikap' ? `<div class="card">${rpSikap(ctx)}</div>` : rpHasil(ctx); }
     }
-    return `${phead(adm ? 'Rekap Buku Nilai & Rapor' : 'Buku Nilai', K(n.kelas) ? `Kelas ${esc(K(n.kelas).nama)} \u2022 ${esc(M(n.mapel)?.nama || '')}` : '', adm ? roTag('Diisi oleh guru') : '')}<div class="card" style="margin-bottom:14px;padding:12px 16px">${ctl}</div>${tabs}${body}`;
+    return `${phead(adm ? 'Rekap Buku Nilai & Rapor' : 'Buku Nilai', K(n.kelas) ? `Kelas ${esc(K(n.kelas).nama)} \u2022 ${semua ? 'Semua Mapel' : esc(M(n.mapel)?.nama || '')}` : '', adm ? roTag('Diisi oleh guru') : '')}<div class="card" style="margin-bottom:14px;padding:12px 16px">${ctl}</div>${tabs}${body}`;
   },
   after() {
     if (S.nl.tab === 'sikap') rpRecalc();
