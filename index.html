@@ -177,18 +177,20 @@
   /* ===== Forms & modal ===== */
   .frm{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .fld{display:flex;flex-direction:column;gap:6px}
-  .fld.full{grid-column:1/-1}
+  .fld.full{grid-column:1/-1}.frm.tp-kelas .mp-gm,.frm.tp-mapel .mp-gk{display:none}.pk-list{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px 14px;border:1px solid var(--line);border-radius:16px}.frm.frm3{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fld>label{font-size:12px;font-weight:700;color:var(--ink)}
   .fld textarea{resize:vertical;min-height:70px}
   .sw{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--ink);padding:8px 0}
   .sw input{width:18px;height:18px;accent-color:var(--coral2)}
-  .modal-bg{position:absolute;inset:0;z-index:50;background:rgba(38,34,63,.46);display:grid;place-items:center;padding:18px;opacity:0;transition:.2s}
+  .modal-bg{position:absolute;inset:0;z-index:50;background:rgba(38,34,63,.46);display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;transition:.2s}
   .modal-bg.show{opacity:1}.modal-bg.top{z-index:80}
-  .modal{background:#fff;border-radius:28px;width:min(560px,100%);max-height:calc(100% - 10px);display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(38,34,63,.3);animation:pop .25s ease}
+  .modal{background:#fff;border-radius:28px;width:min(560px,100%);max-height:calc(100% - 10px);min-height:0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(38,34,63,.3);animation:pop .25s ease}
   .modal.wide{width:min(860px,100%)}.modal.sm{width:min(380px,100%)}
   .m-h{display:flex;align-items:center;padding:20px 22px 6px}
   .m-h h3{font-size:18px;color:var(--ink);font-weight:800;flex:1}
-  .m-b{padding:12px 22px;overflow:auto}
+  .m-b{padding:12px 22px;overflow:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain}
+  .m-b>form>.m-f:last-child{position:sticky;bottom:-12px;z-index:3;background:#fff;margin:14px -22px -12px;padding:12px 22px 16px!important;border-top:1px solid var(--line)}
+  .m-h{flex:none}
   .m-f{display:flex;gap:8px;align-items:center;padding:12px 22px 20px}
   .conf-ic{width:54px;height:54px;border-radius:50%;background:#ffe9ee;color:var(--bad);display:grid;place-items:center;margin:8px auto 12px}
   .conf-t{text-align:center;color:var(--ink);font-weight:600}
@@ -379,7 +381,7 @@
     .stats{grid-template-columns:1fr 1fr}
     .qa{grid-template-columns:1fr 1fr}
     .qmore{min-height:80px;flex-direction:row}
-    .frm{grid-template-columns:1fr}
+    .frm,.frm.frm3{grid-template-columns:1fr}
     .pgrow{grid-template-columns:1fr}
     .bnav{display:flex;position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:66px;z-index:40;background:rgba(255,255,255,.96);border-radius:26px;box-shadow:0 18px 40px rgba(120,100,160,.28),inset 0 0 0 1px rgba(255,255,255,.8);padding:7px;gap:4px}
     .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:20px;font-size:10px;font-weight:700;color:var(--text);transition:.2s}
@@ -391,7 +393,7 @@
     .back{display:inline-flex}
     .aspek3{grid-template-columns:1fr}
     .sumcards{grid-template-columns:1fr 1fr}
-    .modal-bg{align-items:end;padding:0}
+    .modal-bg{align-items:flex-end;padding:0}
     .modal{border-radius:28px 28px 0 0;width:100%!important;max-height:92%}
     .modal.sm{border-radius:28px;margin:18px;width:calc(100% - 36px)!important}
     .modal-bg.top{align-items:center}
@@ -934,13 +936,14 @@ const adminOnly = () => { if (S.role !== 'admin') { toast('Hanya Admin yang dapa
 
 function fieldHTML(f, v) {
   if (f.t === 'h') return `<div class="fld full frm-h">${esc(f.l)}${f.d ? `<small>${esc(f.d)}</small>` : ''}</div>`;
-  const val = v == null ? '' : v;
+  if (f.t === 'html') return `<div class="fld ${f.w || ''} ${f.box || ''}">${f.l ? `<label>${esc(f.l)}</label>` : ''}${f.h}</div>`;
+  const val = v == null ? '' : v, ch = f.ch ? ` data-ch="${f.ch}"` : '';
   let inp;
-  if (f.t === 'select') { const o = val !== '' && !(f.o || []).some(x => String(x.v) === String(val)) ? [...(f.o || []), { v: val, l: val }] : f.o; inp = `<select name="${f.k}" ${f.req ? 'required' : ''}>${optHTML(o, val, f.ph)}</select>`; }
+  if (f.t === 'select') { const o = val !== '' && !(f.o || []).some(x => String(x.v) === String(val)) ? [...(f.o || []), { v: val, l: f.ol ? f.ol(val) : val }] : f.o; inp = `<select name="${f.k}" ${f.req ? 'required' : ''}${ch}>${optHTML(o, val, f.ph)}</select>`; }
   else if (f.t === 'textarea') inp = `<textarea name="${f.k}" rows="${f.rows || 3}" placeholder="${esc(f.ph || '')}">${esc(val)}</textarea>`;
   else if (f.t === 'check') return `<div class="fld ${f.w || ''}"><label class="sw"><input type="checkbox" name="${f.k}" ${v ? 'checked' : ''}> ${esc(f.l)}</label></div>`;
   else inp = `<input type="${f.t || 'text'}" name="${f.k}" value="${esc(val)}" placeholder="${esc(f.ph || '')}" ${f.req ? 'required' : ''} ${f.ro ? 'readonly' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''}>`;
-  return `<div class="fld ${f.w || ''}"><label>${esc(f.l)}${f.req ? ' *' : ''}</label>${inp}</div>`;
+  return `<div class="fld ${f.w || ''} ${f.box || ''}"><label>${esc(f.l)}${f.req ? ' *' : ''}</label>${inp}</div>`;
 }
 function readForm(form, fields) {
   const o = {};
@@ -963,8 +966,8 @@ function openModal(title, body, opt = {}) {
   return o;
 }
 function closeModal() { const m = $('#modal'); if (m) m.remove(); MF = null; }
-function openForm({ title, fields, values = {}, submit = 'Simpan', onSubmit, onDelete, wide, note = '' }) {
-  const body = `<form data-form="modal" autocomplete="off"><div class="frm">${fields.map(f => fieldHTML(f, values[f.k])).join('')}</div>${note}
+function openForm({ title, fields, values = {}, submit = 'Simpan', onSubmit, onDelete, wide, note = '', cols }) {
+  const body = `<form data-form="modal" autocomplete="off"><div class="frm${cols === 3 ? ' frm3' : ''}">${fields.map(f => fieldHTML(f, values[f.k])).join('')}</div>${note}
   <div class="m-f" style="padding:16px 0 6px">${onDelete ? `<button type="button" class="btn bad" data-act="mfDelete">${ic('trash', 16)} Hapus</button>` : ''}<span class="sp"></span><button type="button" class="btn ghost" data-act="closeModal">Batal</button><button class="btn pri" type="submit">${submit}</button></div></form>`;
   const el = openModal(title, body, { wide });
   MF = { fields, onSubmit, onDelete, el };
@@ -992,10 +995,10 @@ function confirmBox(msg, ok = 'Hapus', opt = {}) {
     root.appendChild(o);
   });
 }
-function crudForm({ table, title, fields, rec, defaults = {}, rl, after, wide, map, noDelete }) {
+function crudForm({ table, title, fields, rec, defaults = {}, rl, after, wide, map, noDelete, cols }) {
   const keys = rl || [table];
   openForm({
-    title: (rec ? 'Ubah ' : 'Tambah ') + title, fields, values: rec || defaults, wide,
+    title: (rec ? 'Ubah ' : 'Tambah ') + title, fields, values: rec || defaults, wide, cols,
     onSubmit: async v => {
       if (map) v = map(v);
       if (rec) await dbUpdate(table, rec.id, v); else await dbInsert(table, [{ ...defaults, ...v }]);
@@ -1427,7 +1430,7 @@ EDIT.siswa = id => {
   const adm = isAdmin(), rec = id ? SW(id) : null, gkK = kelasGK();
   if (!adm && !(rec ? gkK.some(k => k.id === rec.kelas_id) : gkK.length)) { toast('Hanya Admin atau guru kelas murid ini yang dapat mengubah data siswa', 'bad'); return; }
   const kDef = adm ? (S.sf.kelas || null) : (gkK.some(k => k.id === S.sf.kelas) ? S.sf.kelas : gkK[0].id);
-  crudForm({ table: 'siswa', title: 'Siswa', fields: siswaFields(!adm), rec, defaults: { jk: 'L', aktif: true, kelas_id: kDef }, rl: ['siswa'], wide: true, noDelete: !adm,
+  crudForm({ table: 'siswa', title: 'Siswa', fields: siswaFields(!adm), rec, defaults: { jk: 'L', aktif: true, kelas_id: kDef }, rl: ['siswa'], wide: true, cols: 3, noDelete: !adm,
     map: v => ({ ...v, nama_ortu: v.nama_ortu || v.nama_ayah || v.nama_ibu || v.nama_wali || null }) });
 };
 function siswaFiltered() {
@@ -1864,28 +1867,35 @@ ACT.pengampu = el => {
 CH.pgToggle = el => pgRowSet(el.closest('.pgrow'), el.checked);
 CH.pgGuru = el => { if (el.value) S._pgLast = el.value; };
 ACT.pgAll = el => $$('.pgrow').forEach(r => pgRowSet(r, el.dataset.v === '1'));
+/* Simpan pengampu satu mapel: want = Map(kelas_id -> guru_id). Kelas yang tidak ada di want dilepas (dengan konfirmasi).
+   Mengembalikan false bila pengguna membatalkan pelepasan kelas. */
+async function simpanPengampu(mid, want) {
+  const m = M(mid), cur = D.penugasan.filter(p => p.mapel_id === mid);
+  const lepas = cur.filter(p => !want.has(p.kelas_id)), ganti = cur.filter(p => want.has(p.kelas_id) && want.get(p.kelas_id) !== p.guru_id), baru = [...want.keys()].filter(k => !cur.some(p => p.kelas_id === k));
+  for (const p of ganti) {
+    const g = want.get(p.kelas_id);
+    for (const j of D.jadwal.filter(x => x.mapel_id === mid && x.kelas_id === p.kelas_id)) {
+      const bt = D.jadwal.find(x => x.hari === j.hari && x.jam_ke === j.jam_ke && x.id !== j.id && x.kelas_id !== j.kelas_id && guruIdOf(x.mapel_id, x.kelas_id) === g);
+      if (bt) throw new Error(`${guruNama(g)} sudah mengajar di kelas ${K(bt.kelas_id)?.nama} pada ${HARI[j.hari]} jam ke-${j.jam_ke}; jadwal bentrok.`);
+    }
+  }
+  const jdLepas = D.jadwal.filter(j => j.mapel_id === mid && lepas.some(p => p.kelas_id === j.kelas_id));
+  if (lepas.length && !await confirmBox(`Lepas ${m.nama} dari kelas ${lepas.map(p => K(p.kelas_id)?.nama).join(', ')}?${jdLepas.length ? ` ${jdLepas.length} jam jadwal ikut dihapus.` : ''} Jurnal, absensi & nilai yang sudah ada tetap tersimpan (terlihat oleh Admin).`, 'Lepas')) return false;
+  if (jdLepas.length) await dbDelete('jadwal', [['id', 'in', jdLepas.map(j => j.id)]]);
+  if (lepas.length) await dbDelete('penugasan', [['id', 'in', lepas.map(p => p.id)]]);
+  const up = [...want].filter(([k]) => baru.includes(k) || ganti.some(p => p.kelas_id === k)).map(([k, g]) => ({ mapel_id: mid, kelas_id: k, guru_id: g }));
+  if (up.length) await dbUpsert('penugasan', up, 'mapel_id,kelas_id');
+  await reload('penugasan', 'jadwal');
+  return true;
+}
 FORM.pengampu = async f => {
   if (!isAdmin()) return;
-  const mid = f.dataset.id, m = M(mid), btn = f.querySelector('[type=submit]'); btn.disabled = true;
+  const mid = f.dataset.id, btn = f.querySelector('[type=submit]'); btn.disabled = true;
   try {
     const want = new Map();
     D.kelas.forEach(k => { const c = f.elements['k_' + k.id]; if (c && c.checked) { const g = f.elements['g_' + k.id].value; if (!g) throw new Error(`Pilih guru untuk kelas ${k.nama}`); want.set(k.id, g); } });
-    const cur = D.penugasan.filter(p => p.mapel_id === mid);
-    const lepas = cur.filter(p => !want.has(p.kelas_id)), ganti = cur.filter(p => want.has(p.kelas_id) && want.get(p.kelas_id) !== p.guru_id), baru = [...want.keys()].filter(k => !cur.some(p => p.kelas_id === k));
-    for (const p of ganti) {
-      const g = want.get(p.kelas_id);
-      for (const j of D.jadwal.filter(x => x.mapel_id === mid && x.kelas_id === p.kelas_id)) {
-        const bt = D.jadwal.find(x => x.hari === j.hari && x.jam_ke === j.jam_ke && x.id !== j.id && x.kelas_id !== j.kelas_id && guruIdOf(x.mapel_id, x.kelas_id) === g);
-        if (bt) throw new Error(`${guruNama(g)} sudah mengajar di kelas ${K(bt.kelas_id)?.nama} pada ${HARI[j.hari]} jam ke-${j.jam_ke}; jadwal bentrok.`);
-      }
-    }
-    const jdLepas = D.jadwal.filter(j => j.mapel_id === mid && lepas.some(p => p.kelas_id === j.kelas_id));
-    if (lepas.length && !await confirmBox(`Lepas ${m.nama} dari kelas ${lepas.map(p => K(p.kelas_id)?.nama).join(', ')}?${jdLepas.length ? ` ${jdLepas.length} jam jadwal ikut dihapus.` : ''} Jurnal, absensi & nilai yang sudah ada tetap tersimpan (terlihat oleh Admin).`, 'Lepas')) { btn.disabled = false; return; }
-    if (jdLepas.length) await dbDelete('jadwal', [['id', 'in', jdLepas.map(j => j.id)]]);
-    if (lepas.length) await dbDelete('penugasan', [['id', 'in', lepas.map(p => p.id)]]);
-    const up = [...want].filter(([k]) => baru.includes(k) || ganti.some(p => p.kelas_id === k)).map(([k, g]) => ({ mapel_id: mid, kelas_id: k, guru_id: g }));
-    if (up.length) await dbUpsert('penugasan', up, 'mapel_id,kelas_id');
-    await reload('penugasan', 'jadwal'); closeModal(); toast('Pengampu tersimpan'); renderView(true);
+    if (!await simpanPengampu(mid, want)) { btn.disabled = false; return; }
+    closeModal(); toast('Pengampu tersimpan'); renderView(true);
   } catch (e) { toastErr(e); btn.disabled = false; }
 };
 ACT.tab = el => { setPath(S, el.dataset.p, el.dataset.v); renderView(true); };
@@ -3414,17 +3424,47 @@ EDIT.jam = id => {
 };
 EDIT.mapel = id => {
   if (!adminOnly()) return;
-  const rec = id ? M(id) : null;
+  const rec = id ? M(id) : null, kl = kelasUrut(), guru = guruOpts();
   const next = g => Math.max(0, ...D.mapel.filter(m => mKlp(m) === g && m.id !== id).map(m => Number(m.urutan) || 0)) + 1;
-  crudForm({ table: 'mapel', title: 'Mata Pelajaran', rec, rl: ['mapel', 'jadwal', 'penugasan'], defaults: { pengampu: 'kelas', kelompok: 'wajib' },
-    // urutan kosong = paling akhir di kelompoknya (atau tetap bila kelompok tidak berubah)
-    map: v => ({ ...v, urutan: v.urutan > 0 ? Math.round(v.urutan) : (rec && rec.urutan && mKlp(rec) === v.kelompok ? rec.urutan : next(v.kelompok)) }),
-    after: async () => { await syncGK(); renderView(true); },
+  const tipe0 = rec ? mTipe(rec) : 'kelas', cur = rec ? D.penugasan.filter(p => p.mapel_id === rec.id) : [];
+  const gSet = [...new Set(cur.map(p => p.guru_id))], beda = tipe0 === 'mapel' && gSet.length > 1;
+  const kOn = new Set(rec && tipe0 === 'mapel' ? cur.map(p => p.kelas_id) : kl.map(k => k.id));   // mapel baru: semua kelas tercentang
+  const kelasHTML = kl.length ? `<div class="pk-list">${kl.map(k => `<label class="sw"><input type="checkbox" name="pk_${k.id}"${kOn.has(k.id) ? ' checked' : ''}> Kelas ${esc(k.nama)}</label>`).join('')}</div>
+    <div class="toolbar" style="margin:8px 0 0"><button type="button" class="btn sm" data-act="pkAll" data-v="1">Centang semua</button><button type="button" class="btn sm ghost" data-act="pkAll" data-v="0">Kosongkan</button></div>`
+    : '<p class="muted">Belum ada kelas. Tambahkan dulu di menu Data Kelas.</p>';
+  const el = openForm({
+    title: rec ? 'Ubah Mata Pelajaran' : 'Tambah Mata Pelajaran', values: { pengampu: 'kelas', kelompok: 'wajib', ...(rec || {}), _guru: tipe0 === 'mapel' && gSet.length === 1 ? gSet[0] : '' },
     fields: [{ k: 'nama', l: 'Nama Mata Pelajaran', req: 1, w: 'full' }, { k: 'kode', l: 'Kode', ph: 'mis. MTK' },
-      { k: 'pengampu', l: 'Diampu oleh', t: 'select', req: 1, w: 'full', o: [{ v: 'kelas', l: 'Guru Kelas (otomatis di tiap kelas)' }, { v: 'mapel', l: 'Guru Mapel (mis. PAI, PJOK, Bahasa Inggris)' }] },
+      { k: 'pengampu', l: 'Diampu oleh', t: 'select', req: 1, w: 'full', ch: 'mpTipe', o: [{ v: 'kelas', l: 'Guru Kelas (otomatis di tiap kelas)' }, { v: 'mapel', l: 'Guru Mapel (mis. PAI, PJOK, Bahasa Inggris)' }] },
+      { t: 'html', w: 'full', box: 'mp-gk', h: '<div class="note" style="margin:0">Guru pengampu otomatis: <b>guru kelas</b> di tiap kelas (diatur di menu Data Kelas).</div>' },
+      { k: '_guru', l: 'Guru Pengampu', t: 'select', w: 'full', box: 'mp-gm', o: guru, ol: v => guruNama(v), ph: beda ? '\u2014 Tetap (berbeda per kelas, lihat Atur Pengampu) \u2014' : guru.length ? '\u2014 Pilih guru \u2014' : '\u2014 Belum ada akun guru (Pengaturan \u2192 Akun Guru) \u2014' },
+      { t: 'html', l: 'Mengajar di kelas', w: 'full', box: 'mp-gm', h: kelasHTML },
       { k: 'kelompok', l: 'Kelompok di rapor', t: 'select', req: 1, o: [{ v: 'wajib', l: 'Mata Pelajaran Wajib' }, { v: 'pilihan', l: 'Mata Pelajaran Pilihan' }] },
-      { k: 'urutan', l: 'Urutan di rapor', t: 'number', min: 1, step: 1, ph: 'kosongkan = paling akhir' }] });
+      { k: 'urutan', l: 'Urutan di rapor', t: 'number', min: 1, step: 1, ph: 'kosongkan = paling akhir' }],
+    onSubmit: async v => {
+      const g = v._guru, f = $('#modal form'); delete v._guru;
+      // urutan kosong = paling akhir di kelompoknya (atau tetap bila kelompok tidak berubah)
+      v.urutan = v.urutan > 0 ? Math.round(v.urutan) : (rec && rec.urutan && mKlp(rec) === v.kelompok ? rec.urutan : next(v.kelompok));
+      const kel = kl.filter(k => f.elements['pk_' + k.id] && f.elements['pk_' + k.id].checked).map(k => k.id);
+      if (v.pengampu === 'mapel' && !g) {
+        const tanpa = kel.filter(k => !(rec && cur.some(p => p.kelas_id === k)));
+        if (tanpa.length) throw new Error(`Pilih guru pengampu untuk kelas ${tanpa.map(k => K(k)?.nama).join(', ')} (atau hapus centangnya)`);
+      }
+      let mid;
+      if (rec) { await dbUpdate('mapel', rec.id, v); mid = rec.id; } else mid = (await dbInsert('mapel', [v]))[0].id;
+      await reload('mapel');
+      let ok = true;
+      if (v.pengampu === 'mapel') {
+        const want = new Map(); kel.forEach(k => { const p = cur.find(x => x.kelas_id === k); want.set(k, g || p.guru_id); });
+        ok = await simpanPengampu(mid, want);
+      } else await syncGK();
+      toast(ok ? 'Mata pelajaran tersimpan' : 'Mata pelajaran tersimpan; kelas pengampu tidak diubah'); renderView(true);
+    }
+  });
+  el.querySelector('.frm').classList.add('tp-' + tipe0);
 };
+CH.mpTipe = el => { const f = el.closest('.frm'); f.classList.toggle('tp-kelas', el.value !== 'mapel'); f.classList.toggle('tp-mapel', el.value === 'mapel'); };
+ACT.pkAll = el => $$('#modal .pk-list input[type=checkbox]').forEach(c => { c.checked = el.dataset.v === '1'; });
 EDIT.pengguna = id => {
   if (!adminOnly()) return; const rec = id ? (S._peng || []).find(p => p.id === id) : null;
   openForm({
