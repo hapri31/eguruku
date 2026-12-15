@@ -680,9 +680,17 @@ function pvScope(t, rows, wr = false) {
   }
   return rows;
 }
+const pvGK = k => (MEM.kelas || []).some(x => x.id === k && x.guru_kelas_id === (S.user && S.user.id));
+/* Guru kelas: tambah/ubah murid kelasnya sendiri, hanya kolom SISWA_GK (GRANT INSERT/UPDATE (...) di SQL); hapus murid hanya Admin */
+function pvCols(t, obj) { if (t === 'siswa' && S.role === 'guru' && Object.keys(obj || {}).some(k => !SISWA_GK.includes(k))) throw new Error('permission denied for table siswa'); }
 function pvWriteOK(t, row) {
   if (!S.role) return;
   if (S.role === 'admin') { if (INPUT_T.includes(t)) throw new Error('permission denied for table ' + t); return; }
+  if (t === 'siswa') {
+    if (!row) throw new Error('permission denied for table siswa');
+    if (!pvGK(row.kelas_id)) throw new Error('new row violates row-level security policy for table "siswa"');
+    return;
+  }
   if (!INPUT_T.includes(t)) throw new Error('permission denied for table ' + t);
   if (!row) return;
   if (!pvScope(t, [row], true).length || ((t === 'absensi' || t === 'absensi_harian') && !(MEM.siswa || []).some(x => x.id === row.siswa_id && x.kelas_id === row.kelas_id)))
@@ -734,7 +742,7 @@ async function dbInsert(t, rows) {
   rows = Array.isArray(rows) ? rows : [rows]; qcDrop(t);
   if (IS_PREVIEW) {
     MEM[t] = MEM[t] || []; const out = [];
-    for (const r of rows) { pvWriteOK(t, r); chkUniq(t, r); const n = { id: uid(), created_at: new Date().toISOString(), ...r }; MEM[t].push(n); out.push({ ...n }); }
+    for (const r of rows) { pvCols(t, r); pvWriteOK(t, r); chkUniq(t, r); const n = { id: uid(), created_at: new Date().toISOString(), ...r }; MEM[t].push(n); out.push({ ...n }); }
     return out;
   }
   const out = [];
@@ -748,10 +756,7 @@ async function dbUpdate(t, id, patch) {
   qcDrop(t);
   if (IS_PREVIEW) {
     const r = (MEM[t] || []).find(x => x.id === id); if (!r) throw new Error('Data tidak ditemukan');
-    if (t === 'siswa' && S.role === 'guru') {
-      if (Object.keys(patch).some(k => !SISWA_IDN.includes(k))) throw new Error('permission denied for table siswa');
-      if (!(MEM.kelas || []).some(k => k.id === r.kelas_id && k.guru_kelas_id === S.user.id)) throw new Error('new row violates row-level security policy for table "siswa"');
-    } else { pvWriteOK(t, r); pvWriteOK(t, { ...r, ...patch }); } chkUniq(t, { ...r, ...patch }, id); Object.assign(r, patch); return { ...r };
+    pvCols(t, patch); pvWriteOK(t, r); pvWriteOK(t, { ...r, ...patch }); chkUniq(t, { ...r, ...patch }, id); Object.assign(r, patch); return { ...r };
   }
   const { data, error } = await sb.from(t).update(patch).eq('id', id).select();
   qcDrop(t); if (error) throw error; return data && data[0];
@@ -763,7 +768,7 @@ async function dbUpsert(t, rows, conflict) {
     MEM[t] = MEM[t] || []; const cols = conflict.split(',');
     for (const r of rows) {
       const ex = MEM[t].find(x => cols.every(c => x[c] === r[c]));
-      pvWriteOK(t, r); if (ex) pvWriteOK(t, ex);
+      pvCols(t, r); pvWriteOK(t, r); if (ex) pvWriteOK(t, ex);
       if (ex) Object.assign(ex, r); else MEM[t].push({ id: uid(), created_at: new Date().toISOString(), ...r });
     }
     return;
@@ -782,7 +787,7 @@ async function dbDelete(t, filters) {
   const { error } = await q; qcClear(); if (error) throw error;
 }
 async function dbRpc(name, args) {
-  if (!['sesi_valid', 'setup_dibutuhkan'].includes(name)) qcClear();
+  if (!['sesi_valid', 'setup_dibutuhkan', 'guru_nis_terpakai'].includes(name)) qcClear();
   if (!IS_PREVIEW) { const { data, error } = await sb.rpc(name, args); if (error) throw error; return data; }
   const P = MEM.pengguna = MEM.pengguna || [];
   switch (name) {
@@ -804,6 +809,7 @@ async function dbRpc(name, args) {
       u.nama = args.p_nama; u.nip = args.p_nip || null; if (args.p_password) u.password_hash = args.p_password; return true;
     }
     case 'seed_awal': seedPreview(); return true;
+    case 'guru_nis_terpakai': return S.role === 'guru' ? (MEM.siswa || []).filter(x => x.nis && (args.p_nis || []).includes(x.nis) && !pvGK(x.kelas_id)).map(x => x.nis) : [];
   }
   return null;
 }
@@ -986,7 +992,7 @@ function confirmBox(msg, ok = 'Hapus', opt = {}) {
     root.appendChild(o);
   });
 }
-function crudForm({ table, title, fields, rec, defaults = {}, rl, after, wide, map }) {
+function crudForm({ table, title, fields, rec, defaults = {}, rl, after, wide, map, noDelete }) {
   const keys = rl || [table];
   openForm({
     title: (rec ? 'Ubah ' : 'Tambah ') + title, fields, values: rec || defaults, wide,
@@ -995,7 +1001,7 @@ function crudForm({ table, title, fields, rec, defaults = {}, rl, after, wide, m
       if (rec) await dbUpdate(table, rec.id, v); else await dbInsert(table, [{ ...defaults, ...v }]);
       await reload(...keys); toast('Data tersimpan'); after ? after() : renderView(true);
     },
-    onDelete: rec ? async () => { await dbDelete(table, [['id', 'eq', rec.id]]); await reload(...keys); toast('Data dihapus'); renderView(true); } : null
+    onDelete: rec && !noDelete ? async () => { await dbDelete(table, [['id', 'eq', rec.id]]); await reload(...keys); toast('Data dihapus'); renderView(true); } : null
   });
 }
 ACT.edit = el => { const f = EDIT[el.dataset.t]; if (f) f(el.dataset.id || null, el.dataset); };
@@ -1388,38 +1394,41 @@ PAGES.kelas = {
 
 /* ============================= DATA SISWA ============================= */
 const guruOpts = () => (D.guru || []).filter(g => g.aktif !== false).map(g => ({ v: g.id, l: g.nama || g.username }));
-/* Identitas murid untuk Pelengkap Rapor. Guru kelas boleh mengubah kolom SISWA_IDN untuk murid kelasnya (lihat SQL). */
-const SISWA_IDN = ['tempat_lahir', 'tgl_lahir', 'alamat', 'nama_ortu', 'no_hp_ortu', 'agama', 'status_keluarga', 'anak_ke', 'telp', 'sekolah_asal', 'diterima_kelas', 'diterima_tgl',
+/* Kolom yang boleh ditulis guru kelas untuk murid kelasnya (Tambah/Ubah/Impor Siswa); sama dengan GRANT INSERT/UPDATE di SQL */
+const SISWA_GK = ['nis', 'nisn', 'nama', 'jk', 'kelas_id', 'tempat_lahir', 'tgl_lahir', 'alamat', 'nama_ortu', 'no_hp_ortu', 'aktif', 'agama', 'status_keluarga', 'anak_ke', 'telp', 'sekolah_asal', 'diterima_kelas', 'diterima_tgl',
   'nama_ayah', 'nama_ibu', 'alamat_ortu', 'pekerjaan_ayah', 'pekerjaan_ibu', 'nama_wali', 'alamat_wali', 'telp_wali', 'pekerjaan_wali'];
+const kelasGK = () => isAdmin() ? [] : D.kelas.filter(k => gkOf(k.id) === ME());   // kelas yang dipegang guru ini sebagai guru kelas
 const AGAMA = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Khonghucu'].map(v => ({ v, l: v }));
-const idnFields = () => [
-  { t: 'h', l: 'Identitas untuk Pelengkap Rapor', d: 'Dicetak di halaman Identitas Peserta Didik (Buku Nilai & Rapor \u2192 Pelengkap Rapor).' },
+/* Formulir Tambah / Ubah Siswa = data murid lengkap untuk Data Siswa sekaligus Pelengkap Rapor (Sampul & Identitas Peserta Didik) */
+const siswaFields = (gk = false) => [
+  { t: 'h', l: 'Data Murid', d: 'Data pada formulir ini juga dicetak di Pelengkap Rapor (halaman Sampul dan Identitas Peserta Didik).' },
+  { k: 'nama', l: 'Nama Lengkap', req: 1, w: 'full' },
+  { k: 'nis', l: 'NIS' }, { k: 'nisn', l: 'NISN' },
+  { k: 'jk', l: 'Jenis Kelamin', t: 'select', req: 1, o: [{ v: 'L', l: 'Laki-laki' }, { v: 'P', l: 'Perempuan' }] },
+  gk ? { k: 'kelas_id', l: 'Kelas', t: 'select', req: 1, o: kelasGK().map(k => ({ v: k.id, l: k.nama })) } : { k: 'kelas_id', l: 'Kelas', t: 'select', o: kelasOpts(), ph: '\u2014 Tanpa kelas \u2014' },
+  { k: 'tempat_lahir', l: 'Tempat Lahir' }, { k: 'tgl_lahir', l: 'Tanggal Lahir', t: 'date' },
   { k: 'agama', l: 'Agama', t: 'select', o: AGAMA, ph: '\u2014 Pilih \u2014' },
   { k: 'status_keluarga', l: 'Status dalam Keluarga', t: 'select', o: ['Anak Kandung', 'Anak Tiri', 'Anak Angkat'].map(v => ({ v, l: v })), ph: '\u2014 Pilih \u2014' },
   { k: 'anak_ke', l: 'Anak ke', t: 'number', min: 1, max: 30, step: 1 }, { k: 'telp', l: 'Nomor Telepon Rumah', t: 'tel' },
+  { k: 'alamat', l: 'Alamat Peserta Didik', t: 'textarea', rows: 2, w: 'full' },
+  { k: 'aktif', l: 'Siswa aktif', t: 'check', w: 'full' },
+  { t: 'h', l: 'Diterima di Sekolah Ini' },
   { k: 'sekolah_asal', l: 'Sekolah Asal', ph: 'mis. TK Pertiwi' }, { k: 'diterima_kelas', l: 'Diterima di Kelas', ph: 'mis. I' },
   { k: 'diterima_tgl', l: 'Diterima pada Tanggal', t: 'date' },
   { t: 'h', l: 'Orang Tua' }, { k: 'nama_ayah', l: 'Nama Ayah' }, { k: 'nama_ibu', l: 'Nama Ibu' },
   { k: 'pekerjaan_ayah', l: 'Pekerjaan Ayah' }, { k: 'pekerjaan_ibu', l: 'Pekerjaan Ibu' },
+  { k: 'nama_ortu', l: 'Nama Kontak Orang Tua/Wali', ph: 'Kosongkan = nama ayah / ibu' }, { k: 'no_hp_ortu', l: 'No. HP Orang Tua', t: 'tel' },
   { k: 'alamat_ortu', l: 'Alamat Orang Tua', t: 'textarea', rows: 2, w: 'full' },
   { t: 'h', l: 'Wali (bila ada)' }, { k: 'nama_wali', l: 'Nama Wali' }, { k: 'pekerjaan_wali', l: 'Pekerjaan Wali' },
   { k: 'telp_wali', l: 'Telepon Wali', t: 'tel' }, { k: 'alamat_wali', l: 'Alamat Wali', t: 'textarea', rows: 2, w: 'full' }
 ];
-const siswaFields = () => [
-  { k: 'nama', l: 'Nama Lengkap', req: 1, w: 'full' },
-  { k: 'nis', l: 'NIS' }, { k: 'nisn', l: 'NISN' },
-  { k: 'jk', l: 'Jenis Kelamin', t: 'select', req: 1, o: [{ v: 'L', l: 'Laki-laki' }, { v: 'P', l: 'Perempuan' }] },
-  { k: 'kelas_id', l: 'Kelas', t: 'select', o: kelasOpts(), ph: '\u2014 Tanpa kelas \u2014' },
-  { k: 'tempat_lahir', l: 'Tempat Lahir' }, { k: 'tgl_lahir', l: 'Tanggal Lahir', t: 'date' },
-  { k: 'nama_ortu', l: 'Nama Orang Tua/Wali' }, { k: 'no_hp_ortu', l: 'No. HP Orang Tua', t: 'tel' },
-  { k: 'alamat', l: 'Alamat', t: 'textarea', rows: 2, w: 'full' },
-  { k: 'aktif', l: 'Siswa aktif', t: 'check', w: 'full' },
-  ...idnFields()
-];
+/* Admin: semua murid. Guru kelas: tambah murid ke kelasnya & ubah murid kelasnya (tanpa hapus / pindah ke kelas lain). */
 EDIT.siswa = id => {
-  if (!adminOnly()) return;
-  const rec = id ? SW(id) : null;
-  crudForm({ table: 'siswa', title: 'Siswa', fields: siswaFields(), rec, defaults: { jk: 'L', aktif: true, kelas_id: S.sf.kelas || null }, rl: ['siswa'], wide: true });
+  const adm = isAdmin(), rec = id ? SW(id) : null, gkK = kelasGK();
+  if (!adm && !(rec ? gkK.some(k => k.id === rec.kelas_id) : gkK.length)) { toast('Hanya Admin atau guru kelas murid ini yang dapat mengubah data siswa', 'bad'); return; }
+  const kDef = adm ? (S.sf.kelas || null) : (gkK.some(k => k.id === S.sf.kelas) ? S.sf.kelas : gkK[0].id);
+  crudForm({ table: 'siswa', title: 'Siswa', fields: siswaFields(!adm), rec, defaults: { jk: 'L', aktif: true, kelas_id: kDef }, rl: ['siswa'], wide: true, noDelete: !adm,
+    map: v => ({ ...v, nama_ortu: v.nama_ortu || v.nama_ayah || v.nama_ibu || v.nama_wali || null }) });
 };
 function siswaFiltered() {
   const f = S.sf, q = (f.q || '').toLowerCase();
@@ -1431,15 +1440,15 @@ function siswaList() {
   const slice = list.slice((S.sf.page - 1) * per, S.sf.page * per), sel = S.sf.sel;
   S._sfIds = slice.map(s => s.id);
   const allSel = slice.length && slice.every(s => sel.has(s.id));
-  const adm = isAdmin();
+  const adm = isAdmin(), gkK = kelasGK(), ubah = s => adm || gkK.some(k => k.id === s.kelas_id), kolAksi = adm || gkK.length;
   const bulk = adm && sel.size ? `<div class="bulk"><span>${sel.size} dipilih</span><span class="sp"></span><button class="btn sm" data-act="bulkKelas">Pindah kelas</button><button class="btn bad sm" data-act="bulkDel">${ic('trash', 14)} Hapus</button><button class="btn ghost sm" data-act="bulkClear">Batal</button></div>` : '';
-  if (!list.length) return bulk + empty('users', D.siswa.length ? 'Tidak ada siswa yang cocok' : 'Belum ada data siswa', D.siswa.length ? 'Ubah filter pencarian Anda.' : (isAdmin() ? 'Tambahkan manual atau impor dari Excel/CSV.' : 'Siswa muncul setelah Admin menetapkan mapel & kelas Anda di menu Mapel & TP.'));
-  return `${bulk}<div class="tbl-wrap"><table class="tbl"><thead><tr>${adm ? `<th class="c"><input type="checkbox" class="cb" data-act="selAll" ${allSel ? 'checked' : ''}></th>` : ''}<th>NIS</th><th>Nama</th><th class="c">L/P</th><th>Kelas</th><th>Guru Kelas</th>${adm ? '<th></th>' : ''}</tr></thead><tbody>
+  if (!list.length) return bulk + empty('users', D.siswa.length ? 'Tidak ada siswa yang cocok' : 'Belum ada data siswa', D.siswa.length ? 'Ubah filter pencarian Anda.' : (adm || gkK.length ? 'Tambahkan manual atau impor dari Excel/CSV.' : 'Siswa muncul setelah Admin menetapkan mapel & kelas Anda di menu Mapel & TP.'));
+  return `${bulk}<div class="tbl-wrap"><table class="tbl"><thead><tr>${adm ? `<th class="c"><input type="checkbox" class="cb" data-act="selAll" ${allSel ? 'checked' : ''}></th>` : ''}<th>NIS</th><th>Nama</th><th class="c">L/P</th><th>Kelas</th><th>Guru Kelas</th>${kolAksi ? '<th></th>' : ''}</tr></thead><tbody>
   ${slice.map(s => `<tr>${adm ? `<td class="c"><input type="checkbox" class="cb" data-act="selRow" data-id="${s.id}" ${sel.has(s.id) ? 'checked' : ''}></td>` : ''}<td class="muted">${esc(s.nis || '-')}</td>
   <td><div class="who">${avatar(s.nama)}<div><b>${esc(s.nama)}</b><small>${esc(s.nama_ortu || '')}${s.no_hp_ortu ? ' \u2022 ' + esc(s.no_hp_ortu) : ''}</small></div></div></td><td class="c">${s.jk}</td>
   <td>${s.kelas_id ? `<span class="badge b-vio">${esc(K(s.kelas_id)?.nama || '-')}</span>` : '<span class="muted">-</span>'}${s.aktif === false ? ' <span class="badge b-bad">Nonaktif</span>' : ''}</td>
   <td>${gkOf(s.kelas_id) ? (adm ? esc(guruShort(gkOf(s.kelas_id))) : gkOf(s.kelas_id) === ME() ? '<span class="badge b-ok">Kelas saya</span>' : '<span class="muted">Guru kelas lain</span>') : '<span class="muted">-</span>'}</td>
-  ${adm ? `<td class="r"><button class="ib" data-act="edit" data-t="siswa" data-id="${s.id}" title="Ubah">${ic('edit', 16)}</button><button class="ib bad" data-act="del" data-t="siswa" data-id="${s.id}" data-rl="siswa" data-msg="Hapus siswa ${esc(s.nama)}? Absensi, nilai dan catatan bimbingannya ikut terhapus." title="Hapus">${ic('trash', 16)}</button></td>` : ''}</tr>`).join('')}
+  ${kolAksi ? `<td class="r">${ubah(s) ? `<button class="ib" data-act="edit" data-t="siswa" data-id="${s.id}" title="Ubah / lengkapi identitas">${ic('edit', 16)}</button>` : ''}${adm ? `<button class="ib bad" data-act="del" data-t="siswa" data-id="${s.id}" data-rl="siswa" data-msg="Hapus siswa ${esc(s.nama)}? Absensi, nilai dan catatan bimbingannya ikut terhapus." title="Hapus">${ic('trash', 16)}</button>` : ''}</td>` : ''}</tr>`).join('')}
   </tbody></table></div>
   <div class="pager"><span>${list.length} siswa \u2022 Hal ${S.sf.page}/${pages}</span><button class="btn sm ghost" data-act="sfPage" data-d="-1" ${S.sf.page <= 1 ? 'disabled' : ''}>${ic('chevL', 14)}</button><button class="btn sm ghost" data-act="sfPage" data-d="1" ${S.sf.page >= pages ? 'disabled' : ''}>${ic('chevR', 14)}</button></div>`;
 }
@@ -1447,7 +1456,9 @@ const refreshSiswaList = () => { const l = $('#sList'); if (l) l.innerHTML = sis
 PAGES.siswa = {
   async render() {
     const f = S.sf;
-    return `${phead('Data Siswa', `${D.siswa.length} siswa`, isAdmin() ? `<button class="btn" data-act="impOpen">${ic('ul', 16)} Impor</button><button class="btn" data-act="siswaCsv">${ic('dl', 16)} Ekspor</button><button class="btn pri" data-act="edit" data-t="siswa">${ic('plus', 16)} Tambah Siswa</button>` : `${roTag('Hanya lihat')}<button class="btn" data-act="siswaCsv">${ic('dl', 16)} Ekspor</button>`)}
+    const kelola = isAdmin() || kelasGK().length;   // Admin & guru kelas: impor, ekspor, tambah siswa
+    return `${phead('Data Siswa', `${D.siswa.length} siswa`, kelola ? `<button class="btn" data-act="impOpen">${ic('ul', 16)} Impor</button><button class="btn" data-act="siswaCsv">${ic('dl', 16)} Ekspor</button><button class="btn pri" data-act="edit" data-t="siswa">${ic('plus', 16)} Tambah Siswa</button>` : `${roTag('Hanya lihat')}<button class="btn" data-act="siswaCsv">${ic('dl', 16)} Ekspor</button>`)}
+    ${!isAdmin() && kelola ? `<div class="note" style="margin:0 0 14px">Sebagai guru kelas, Anda dapat menambah, mengimpor, dan mengubah data murid <b>${esc(kelasGK().map(k => 'Kelas ' + k.nama).join(', '))}</b>, termasuk identitas untuk Pelengkap Rapor (tombol ${ic('edit', 13)} di tiap murid). Pindah kelas dan hapus murid dilakukan Admin.</div>` : ''}
     <div class="card"><div class="toolbar">
       <input class="inp" id="sfq" data-in="sfq" placeholder="Cari nama / NIS\u2026" value="${esc(f.q)}">
       <select class="inp" data-ch="sfKelas">${optHTML(D.kelas.map(k => ({ v: k.id, l: k.nama })), f.kelas, 'Semua kelas')}</select>
@@ -1531,8 +1542,15 @@ function loadXLSX() {
   });
 }
 ACT.impOpen = () => {
-  if (!adminOnly()) return;
+  const gkK = kelasGK();
+  if (!isAdmin() && !gkK.length) { toast('Impor data siswa hanya untuk Admin dan guru kelas', 'bad'); return; }
   S._imp = null;
+  if (!isAdmin()) {
+    openModal('Impor Data Siswa', `<div id="impBody"><p style="margin-bottom:12px">Unggah file <b>Excel (.xlsx)</b> atau <b>CSV</b> (gunakan template). Semua murid di file dimasukkan ke kelas yang dipilih di bawah, kolom <i>kelas</i> di file diabaikan. Murid dengan NIS yang sudah ada di kelas Anda diperbarui; NIS yang sudah terdaftar di kelas lain dilewati (minta Admin memindahkannya).</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="tp-lbl">Masukkan ke</span><select class="inp" id="impKls" data-ch="impKls">${optHTML(gkK.map(k => ({ v: k.id, l: 'Kelas ' + k.nama })), gkK.some(k => k.id === S.sf.kelas) ? S.sf.kelas : gkK[0].id)}</select><button class="btn" data-act="impTpl">${ic('dl', 16)} Unduh Template</button><input type="file" id="impFile" accept=".csv,.xlsx,.xls,.txt" data-ch="impFile" class="inp" style="flex:1;min-width:200px"></div>
+    <div id="impPrev"></div></div>`, { wide: true });
+    return;
+  }
   openModal('Impor Data Siswa', `<div id="impBody"><p style="margin-bottom:12px">Unggah file <b>Excel (.xlsx)</b> atau <b>CSV</b>. Kolom: <i>nis, nisn, nama, jk, tempat_lahir, tgl_lahir, kelas, nama_ortu, no_hp_ortu, alamat</i>; opsional untuk Pelengkap Rapor: <i>agama, status_keluarga, anak_ke, telp, sekolah_asal, diterima_kelas, diterima_tgl, nama_ayah, nama_ibu, alamat_ortu, pekerjaan_ayah, pekerjaan_ibu, nama_wali, alamat_wali, telp_wali, pekerjaan_wali</i>. Guru kelas mengikuti kelas siswa (atur di Data Kelas). Siswa dengan NIS yang sudah ada akan diperbarui; kelas yang belum ada dibuat otomatis.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="impTpl">${ic('dl', 16)} Unduh Template</button><input type="file" id="impFile" accept=".csv,.xlsx,.xls,.txt" data-ch="impFile" class="inp" style="flex:1;min-width:200px"></div>
   <div id="impPrev"></div></div>`, { wide: true });
@@ -1549,17 +1567,37 @@ CH.impFile = async el => {
       const X = await loadXLSX(), wb = X.read(await file.arrayBuffer(), { type: 'array' });
       mx = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
     } else mx = parseCSV(await file.text());
-    const imp = buildImport(mx); S._imp = imp;
-    const exist = new Set(D.siswa.map(s => s.nis).filter(Boolean));
-    const upd = imp.rows.filter(r => r.nis && exist.has(r.nis)).length, newK = [...new Set(imp.rows.map(r => r.kelasNama).filter(Boolean))].filter(n => !D.kelas.find(k => k.nama.toLowerCase() === n.toLowerCase()));
-    box.innerHTML = `<div class="counts" style="margin-top:14px"><span class="cnt">${imp.rows.length} baris valid</span><span class="cnt">${imp.rows.length - upd} baru</span><span class="cnt">${upd} diperbarui</span>${newK.length ? `<span class="cnt">Kelas baru: ${esc(newK.join(', '))}</span>` : ''}${imp.bad.length ? `<span class="cnt" style="color:var(--bad)">${imp.bad.length} baris dilewati (tanpa nama)</span>` : ''}</div>
-    <div class="tbl-wrap" style="max-height:240px"><table class="tbl"><thead><tr><th>NIS</th><th>Nama</th><th>JK</th><th>Kelas</th></tr></thead><tbody>${imp.rows.slice(0, 8).map(r => `<tr><td>${esc(r.nis || '-')}</td><td>${esc(r.nama)}</td><td>${r.jk}</td><td>${esc(r.kelasNama || '-')}</td></tr>`).join('')}</tbody></table></div>
+    const imp = buildImport(mx), gk = !isAdmin(); S._imp = imp; imp.lain = [];
+    if (gk) {   // guru kelas: lewati NIS yang dipakai murid kelas lain (tidak terlihat oleh guru, dicek di server)
+      const nis = [...new Set(imp.rows.map(r => r.nis).filter(Boolean))];
+      const lain = new Set(nis.length ? await dbRpc('guru_nis_terpakai', { p_nis: nis }) || [] : []);
+      imp.lain = imp.rows.filter(r => r.nis && lain.has(r.nis)); imp.rows = imp.rows.filter(r => !(r.nis && lain.has(r.nis)));
+    }
+    const exist = new Set(D.siswa.filter(s => !gk || isGK(s.kelas_id)).map(s => s.nis).filter(Boolean)), kSel = $('#impKls');
+    const upd = imp.rows.filter(r => r.nis && exist.has(r.nis)).length, newK = gk ? [] : [...new Set(imp.rows.map(r => r.kelasNama).filter(Boolean))].filter(n => !D.kelas.find(k => k.nama.toLowerCase() === n.toLowerCase()));
+    const kNama = r => gk ? `<span class="imp-k">${esc(kSel ? kSel.options[kSel.selectedIndex].text : '-')}</span>` : esc(r.kelasNama || '-');
+    box.innerHTML = `<div class="counts" style="margin-top:14px"><span class="cnt">${imp.rows.length} baris valid</span><span class="cnt">${imp.rows.length - upd} baru</span><span class="cnt">${upd} diperbarui</span>${newK.length ? `<span class="cnt">Kelas baru: ${esc(newK.join(', '))}</span>` : ''}${imp.bad.length ? `<span class="cnt" style="color:var(--bad)">${imp.bad.length} baris dilewati (tanpa nama)</span>` : ''}${imp.lain.length ? `<span class="cnt" style="color:var(--bad)">${imp.lain.length} dilewati (NIS terdaftar di kelas lain)</span>` : ''}</div>
+    ${imp.lain.length ? `<p class="muted" style="margin:8px 0 0;font-size:12px">Dilewati: ${esc(imp.lain.slice(0, 6).map(r => `${r.nama} (${r.nis})`).join(', '))}${imp.lain.length > 6 ? ', \u2026' : ''}. Minta Admin memindahkan murid tersebut ke kelas Anda.</p>` : ''}
+    <div class="tbl-wrap" style="max-height:240px"><table class="tbl"><thead><tr><th>NIS</th><th>Nama</th><th>JK</th><th>Kelas</th></tr></thead><tbody>${imp.rows.slice(0, 8).map(r => `<tr><td>${esc(r.nis || '-')}</td><td>${esc(r.nama)}</td><td>${r.jk}</td><td>${kNama(r)}</td></tr>`).join('')}</tbody></table></div>
     ${imp.rows.length > 8 ? `<p class="muted" style="margin-top:6px">\u2026dan ${imp.rows.length - 8} baris lainnya.</p>` : ''}
     <div class="m-f" style="padding:14px 0 4px"><span class="sp"></span><button class="btn ghost" data-act="closeModal">Batal</button><button class="btn pri" data-act="impGo" ${imp.rows.length ? '' : 'disabled'}>Impor ${imp.rows.length} siswa</button></div>`;
   } catch (e) { box.innerHTML = ''; toastErr(e); }
 };
+CH.impKls = el => { const t = el.options[el.selectedIndex].text; $$('#impPrev .imp-k').forEach(x => { x.textContent = t; }); };
 ACT.impGo = async btn => {
   const imp = S._imp; if (!imp || !imp.rows.length) return; btn.disabled = true;
+  if (!isAdmin()) {   // guru kelas: semua baris ke kelas terpilih; tidak membuat kelas baru
+    const kid = ($('#impKls') || {}).value;
+    if (!kid || !kelasGK().some(k => k.id === kid)) { toast('Pilih kelas tujuan', 'bad'); btn.disabled = false; return; }
+    try {
+      const mk = r => { const { kelasNama, ...x } = r; return { ...x, kelas_id: kid }; };
+      const withNis = [...new Map(imp.rows.filter(r => r.nis).map(r => [r.nis, mk(r)])).values()], noNis = imp.rows.filter(r => !r.nis).map(mk);
+      if (withNis.length) await dbUpsert('siswa', withNis, 'nis');
+      if (noNis.length) await dbInsert('siswa', noNis);
+      await reload('siswa'); closeModal(); toast(`${withNis.length + noNis.length} siswa berhasil diimpor${imp.lain.length ? ` \u2022 ${imp.lain.length} dilewati` : ''}`); renderView(true);
+    } catch (e) { toastErr(e); btn.disabled = false; }
+    return;
+  }
   try {
     const names = [...new Set(imp.rows.map(r => r.kelasNama).filter(Boolean))].filter(n => !D.kelas.find(k => k.nama.toLowerCase() === n.toLowerCase()));
     if (names.length) { await dbInsert('kelas', names.map(n => ({ nama: n, tahun_ajaran_id: taAktif()?.id || null }))); await reload('kelas'); }
@@ -2850,7 +2888,7 @@ function plPages(s) {
 const plBisaUbah = () => !!S._pl && (isAdmin() || isGK(S._pl.kelas));
 function plNote(s) {
   const k = plKurang(s);
-  return k.length ? `<div class="note" style="margin:12px 0 0">Identitas <b>${esc(s.nama)}</b> belum lengkap: ${esc(k.join(', '))}.${plBisaUbah() ? ' Klik <b>Lengkapi Identitas</b> untuk mengisinya.' : ''}</div>` : '';
+  return k.length ? `<div class="note" style="margin:12px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:240px">Identitas <b>${esc(s.nama)}</b> belum lengkap: ${esc(k.join(', '))}. ${plBisaUbah() ? 'Lengkapi di menu <b>Data Siswa</b>.' : 'Dilengkapi guru kelas / Admin di menu <b>Data Siswa</b>.'}</span>${plBisaUbah() ? `<button class="btn sm" data-act="plKeSiswa">${ic('edit', 14)} Ubah di Data Siswa</button>` : ''}</div>` : '';
 }
 function plHTML() {
   const P = S._pl, sis = P.sis, c = S.cr, sk = D.sekolah || {}, adm = isAdmin(); if (!sis.some(s => s.id === c.sid)) c.sid = sis[0].id;
@@ -2861,10 +2899,10 @@ function plHTML() {
     kurang ? `<b>${kurang} dari ${sis.length} murid</b> identitasnya belum lengkap.` : ''].filter(Boolean);
   const pages = plPages(st);
   return `${warn.length ? `<div class="note" style="margin:0 0 12px">${warn.join('<br>')}</div>` : ''}
-  <div class="card" style="margin-bottom:14px"><div class="toolbar" style="margin:0"><button class="btn ic" data-act="plNav" data-d="-1" title="Murid sebelumnya" ${i <= 0 ? 'disabled' : ''}>${ic('chevL', 16)}</button><select class="inp" id="plSid" data-ch="plSid" style="max-width:300px">${optHTML(sis.map((s, k) => ({ v: s.id, l: `${k + 1}. ${s.nama}` })), c.sid)}</select><button class="btn ic" data-act="plNav" data-d="1" title="Murid berikutnya" ${i >= sis.length - 1 ? 'disabled' : ''}>${ic('chevR', 16)}</button><span class="cnt" id="plPgN">${pages.length} halaman</span><span class="sp"></span>${plBisaUbah() ? `<button class="btn" data-act="plEdit">${ic('edit', 16)} Lengkapi Identitas</button>` : ''}<button class="btn" data-act="plPrint" data-all="0">${ic('print', 16)} Cetak Murid Ini</button><button class="btn pri" data-act="plPrint" data-all="1">${ic('print', 16)} Cetak Semua (${sis.length})</button></div>
+  <div class="card" style="margin-bottom:14px"><div class="toolbar" style="margin:0"><button class="btn ic" data-act="plNav" data-d="-1" title="Murid sebelumnya" ${i <= 0 ? 'disabled' : ''}>${ic('chevL', 16)}</button><select class="inp" id="plSid" data-ch="plSid" style="max-width:300px">${optHTML(sis.map((s, k) => ({ v: s.id, l: `${k + 1}. ${s.nama}` })), c.sid)}</select><button class="btn ic" data-act="plNav" data-d="1" title="Murid berikutnya" ${i >= sis.length - 1 ? 'disabled' : ''}>${ic('chevR', 16)}</button><span class="cnt" id="plPgN">${pages.length} halaman</span><span class="sp"></span><button class="btn" data-act="plPrint" data-all="0">${ic('print', 16)} Cetak Murid Ini</button><button class="btn pri" data-act="plPrint" data-all="1">${ic('print', 16)} Cetak Semua (${sis.length})</button></div>
   <div class="toolbar" style="margin:12px 0 0;gap:6px 16px"><span class="tp-lbl">Halaman dicetak:</span>${PL_HAL.map(([k, l]) => `<label class="sw"><input type="checkbox" data-ch="plHal" value="${k}" ${S.pl.hal.includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
   <div id="plNote">${plNote(st)}</div>
-  <p class="muted" style="margin-top:10px;font-size:12px">Format Pelengkap Rapor e-Rapor. Identitas sekolah dari <b>Pengaturan → Profil Sekolah</b>; identitas murid dari <b>Data Siswa</b>${plBisaUbah() ? ' atau tombol <b>Lengkapi Identitas</b>' : ''}. Halaman pindah sekolah dicetak kosong untuk diisi tangan. Pada dialog cetak pilih <b>ukuran kertas yang sama</b> (A4 / F4), <b>Margin: Default</b> dan <b>Skala 100%</b>.</p></div>
+  <p class="muted" style="margin-top:10px;font-size:12px">Format Pelengkap Rapor e-Rapor. Identitas sekolah dari <b>Pengaturan → Profil Sekolah</b>; identitas murid dari formulir <b>Tambah / Ubah Siswa</b> di menu <b>Data Siswa</b>. Halaman pindah sekolah dicetak kosong untuk diisi tangan. Pada dialog cetak pilih <b>ukuran kertas yang sama</b> (A4 / F4), <b>Margin: Default</b> dan <b>Skala 100%</b>.</p></div>
   <div class="cr-wrap"><style>${PL_CSS}</style><div class="cr-sheets" id="plPrev">${pages.join('')}</div></div>`;
 }
 function plShow() {
@@ -2881,20 +2919,10 @@ CH.plHal = el => {
   if (!on.size) { el.checked = true; toast('Pilih minimal satu halaman', 'bad'); return; }
   S.pl.hal = PL_HAL.map(([k]) => k).filter(k => on.has(k)); plShow();
 };
-/* Guru kelas (dan Admin) melengkapi identitas murid; hanya kolom identitas (SISWA_IDN) yang dikirim */
-ACT.plEdit = () => {
+/* Identitas murid dilengkapi lewat formulir Tambah / Ubah Siswa di menu Data Siswa (satu formulir untuk semua data murid) */
+ACT.plKeSiswa = async () => {
   const st = SW(S.cr.sid); if (!st || !plBisaUbah()) return;
-  const F = Object.fromEntries(idnFields().filter(f => f.k).map(f => [f.k, f]));
-  const fields = [{ t: 'h', l: `${st.nama} • NIS ${st.nis || '-'} / NISN ${st.nisn || '-'}`, d: 'Nama, NIS/NISN, jenis kelamin dan kelas diubah Admin di menu Data Siswa.' },
-    { k: 'tempat_lahir', l: 'Tempat Lahir' }, { k: 'tgl_lahir', l: 'Tanggal Lahir', t: 'date' }, F.agama, F.status_keluarga, F.anak_ke, F.telp, { k: 'alamat', l: 'Alamat Peserta Didik', t: 'textarea', rows: 2, w: 'full' },
-    F.sekolah_asal, F.diterima_kelas, F.diterima_tgl, { t: 'h', l: 'Orang Tua' }, F.nama_ayah, F.nama_ibu, F.pekerjaan_ayah, F.pekerjaan_ibu, { k: 'no_hp_ortu', l: 'Telepon Orang Tua', t: 'tel' }, F.alamat_ortu,
-    { t: 'h', l: 'Wali (bila ada)' }, F.nama_wali, F.pekerjaan_wali, F.telp_wali, F.alamat_wali];
-  openForm({ title: 'Lengkapi Identitas Murid', fields, values: st, wide: true, onSubmit: async v => {
-    const patch = {}; SISWA_IDN.forEach(k => { if (k in v && (v[k] ?? null) !== (st[k] ?? null)) patch[k] = v[k]; });
-    if (!st.nama_ortu && !('nama_ortu' in patch) && (v.nama_ayah || v.nama_ibu)) patch.nama_ortu = v.nama_ayah || v.nama_ibu;
-    if (!Object.keys(patch).length) { toast('Tidak ada perubahan'); return; }
-    await dbUpdate('siswa', st.id, patch); await reload('siswa'); toast('Identitas murid tersimpan'); renderView(true);
-  } });
+  Object.assign(S.sf, { kelas: st.kelas_id || '', q: '', page: 1 }); await go('siswa'); EDIT.siswa(st.id);
 };
 /* Logo sampul: tabel berkas_sekolah (kunci -> gambar data URL), dimuat hanya saat dibutuhkan */
 function berkasLoad() {
