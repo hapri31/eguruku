@@ -448,7 +448,7 @@ const S = {
   user: null, role: null, route: 'dashboard', dashDate: null, dashSel: null,
   sf: { kelas: '', bim: '', q: '', page: 1, sel: new Set() },
   jf: { kelas: '', hari: 1 }, jr: {}, ab: { tab: 'input' }, nl: { tab: 'atur' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' },
-  bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { sid: '', tgl: '', kertas: 'A4' }, notif: [], _tok: 0
+  bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { sid: '', tgl: '', kertas: '' }, notif: [], _tok: 0
 };
 const D = { sekolah: {}, tahun_ajaran: [], kelas: [], siswa: [], mapel: [], jam_pelajaran: [], jadwal: [], penugasan: [], pgKelas: [], guru: [] };
 const PAGES = {}, ACT = {}, CH = {}, INP = {}, FORM = {}, EDIT = {};
@@ -1135,7 +1135,7 @@ ACT.logout = async () => {
   try { if (S.role === 'guru') await dbRpc('logout_guru', {}); } catch (e) { /* abaikan */ }
   try { localStorage.removeItem('ag_sess'); } catch (e) { /* abaikan */ }
   GURU_TOKEN = null; S.user = null; S.role = null; S.route = 'dashboard'; S.notif = []; qcClear();
-  Object.assign(S, { sf: { kelas: '', bim: '', q: '', page: 1, sel: new Set() }, jf: { kelas: '', hari: 1 }, jr: {}, ab: { tab: 'input' }, nl: { tab: 'atur' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' }, bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { sid: '', tgl: '', kertas: 'A4' }, dashDate: null, dashSel: null });
+  Object.assign(S, { sf: { kelas: '', bim: '', q: '', page: 1, sel: new Set() }, jf: { kelas: '', hari: 1 }, jr: {}, ab: { tab: 'input' }, nl: { tab: 'atur' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' }, bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { sid: '', tgl: '', kertas: '' }, dashDate: null, dashSel: null });
   D.kelas = []; D.siswa = []; D.mapel = []; D.jadwal = []; D.penugasan = []; D.pgKelas = []; D.guru = [];
   closePop(); renderLogin();
 };
@@ -2441,7 +2441,7 @@ ACT.rpXlsx = async el => {
 PAGES.nilai = {
   async render() {
     nlDefaults(); const n = S.nl, adm = isAdmin(), ta = taAktif(); S._rp = null; S._rpH = null; S._cr = null;
-    const crT = n.tab === 'catatan' || n.tab === 'cetak', c = S.cr; c.tgl = c.tgl || today(); c.kertas = c.kertas || 'A4';
+    const crT = n.tab === 'catatan' || n.tab === 'cetak', c = S.cr; c.tgl = c.tgl || today(); c.kertas = c.kertas || crKertasSaved();
     const ctl = `<div class="toolbar" style="margin:0">${selCtl('nl.kelas', kOpts(), n.kelas)}${crT ? '' : selCtl('nl.mapel', mOpts(n.kelas), n.mapel)}<span class="badge b-vio">${esc(ta ? `${ta.tahun} \u2022 Semester ${rpSem()}` : 'Tahun ajaran belum diatur')}</span>${adm && n.mapel && !crT ? `<span class="badge b-vio">Guru: ${esc(guruNama(guruIdOf(n.mapel, n.kelas)))}</span>` : ''}${n.tab === 'cetak' ? `<span class="sp"></span><span class="tp-lbl">Tanggal rapor</span><input class="inp" type="date" value="${c.tgl}" data-ch="crOpt" data-k="tgl"><select class="inp" data-ch="crOpt" data-k="kertas">${optHTML([{ v: 'A4', l: 'Kertas A4' }, { v: 'F4', l: 'Kertas F4 / Folio' }], c.kertas)}</select>` : ''}</div>`;
     const gk = isGK(n.kelas);
     const tabList = adm ? [['rapor', 'Nilai Rapor per Mapel'], ['catatan', 'Catatan Rapor Murid'], ['cetak', 'Cetak Rapor']]
@@ -2507,7 +2507,8 @@ const CR_FACE = `@font-face{font-family:'GK DejaVu Cond';font-weight:400;font-st
 @font-face{font-family:'GK DejaVu Cond';font-weight:700;font-style:normal;src:local('DejaVu Sans Condensed Bold'),local('DejaVuSansCondensed-Bold'),url(${CR_FONT}DejaVuSansCondensed-Bold.ttf) format('truetype')}`;
 const CR_CSS = `.crp{position:relative;margin:0;background:#fff;color:#000;font-family:'GK DejaVu Cond','DejaVu Sans Condensed','Arial Narrow',Arial,sans-serif;font-size:10pt;line-height:1.15;overflow:hidden;padding:20mm 20mm 0;box-sizing:border-box;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .crp *{box-sizing:border-box}.crp table{border-collapse:collapse;width:100%;table-layout:fixed}
-.crp-hd td{border:0;padding:0 0 0 2.8pt;height:14.2pt;line-height:14.2pt;font-size:10pt;vertical-align:top;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.crp-hd td{border:0;padding:1.1pt 0 1.1pt 2.8pt;height:14.2pt;line-height:12pt;font-size:10pt;vertical-align:top}.crp-hd td.l{white-space:nowrap}
+.crp-hd .hv{display:flex}.crp-hd .hv>span:first-child{flex:none}.crp-hd .hv>span:last-child{min-width:0;overflow-wrap:anywhere}
 .crp-hl{border-top:.6pt solid #000;margin-top:5.6pt}.crp-b{padding-top:11.3pt}
 .crp-tt{font-size:12pt;font-weight:700;text-align:center;line-height:14.4pt;padding:4.5pt 0 12.3pt}
 .crp-mt th,.crp-mt td,.crp-bx th,.crp-bx td,.crp-ek th,.crp-ek td,.crp .crp-ab th,.crp .crp-ab td{border:.6pt solid #000}
@@ -2516,7 +2517,7 @@ const CR_CSS = `.crp{position:relative;margin:0;background:#fff;color:#000;font-
 .crp-mt td.j{text-align:justify;line-height:9.93pt}.crp-mt tr.crp-g td{font-weight:700;height:17.1pt;padding:0 2.8pt}
 .crp-mt tr{break-inside:avoid;page-break-inside:avoid}
 .crp-bx th{height:22.7pt;font-size:10pt;font-weight:700;text-align:center;vertical-align:middle}
-.crp-bx td.kk{font-size:9pt;line-height:9.93pt;padding:10pt 8.5pt;height:59.6pt;vertical-align:top}.crp-bx td.tg{height:62.4pt}
+.crp-bx td.kk{font-size:9pt;line-height:9.93pt;padding:10pt 8.5pt;height:59.6pt;vertical-align:top}.crp-bx td.kk.ks{height:auto}.crp-bx td.tg{height:62.4pt}
 .crp-ek th{height:19.9pt;font-size:10pt;font-weight:700;text-align:center;vertical-align:middle}.crp-ek td{height:17pt;font-size:10pt;padding:0 2.8pt 0 8.5pt;vertical-align:middle}
 .crp-two{display:flex;gap:14.2pt;align-items:flex-start}.crp .crp-ab{width:31.18%;flex:none}.crp .crp-cat{width:auto;flex:1}
 .crp-ab th,.crp-cat th{height:22.7pt;font-size:10pt;font-weight:700;text-align:center;vertical-align:middle}
@@ -2525,8 +2526,15 @@ const CR_CSS = `.crp{position:relative;margin:0;background:#fff;color:#000;font-
 .crp-kn{border:.6pt solid #000;min-height:28.4pt;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:10pt;white-space:pre-wrap;padding:2pt 6pt}
 .crp-sg td{border:0;padding:0 0 0 2.8pt;height:11.3pt;line-height:11.3pt;font-size:10pt;white-space:pre;vertical-align:top}.crp-sg td.sp{height:42.6pt}
 .crp-ks{text-align:center;font-size:10pt;line-height:11.3pt;margin-top:11.4pt;white-space:pre}.crp-ks .sp{height:48.2pt}
-.crp-ft{position:absolute;left:20mm;right:15mm;top:calc(100% - 36.9pt);border-top:.6pt solid #000;padding:7.5pt 5.7pt 0 2.8pt;display:flex;justify-content:space-between;font:italic 700 7.5pt/1.2 'Courier New',Courier,monospace;white-space:pre}`;
-const PT = 96 / 72, MMPX = 96 / 25.4, CR_BOT = 51.9;   // CR_BOT: batas bawah isi (pt dari tepi bawah kertas)
+.crp-ft{position:absolute;left:20mm;right:15mm;top:calc(100% - 36.9pt);border-top:.6pt solid #000;padding:7.5pt 5.7pt 0 2.8pt;display:flex;justify-content:space-between;font:italic 700 7.5pt/1.2 'Courier New',Courier,monospace;white-space:pre}
+.crp-c1 .crp-tt{padding:2pt 0 8pt}.crp-c1 .crp-mt th,.crp-c1 .crp-bx th,.crp-c1 .crp-ab th,.crp-c1 .crp-cat th{height:18pt}
+.crp-c1 .crp-mt td{padding:2.5pt 2.8pt 3.5pt}.crp-c1 .crp-mt tr.crp-g td{height:14pt}
+.crp-c1 .crp-bx td.kk{padding:5pt 8.5pt;height:auto}.crp-c1 .crp-ek th{height:16pt}.crp-c1 .crp-ek td{height:14.5pt}
+.crp-c1 .crp-ab td{height:16pt}.crp-c1 .crp-cat td{height:48pt}.crp-c1 .crp-kn{min-height:22pt}.crp-c1 .crp-bx td.tg{height:42pt}
+.crp-c1 .crp-sg td.sp{height:34pt}.crp-c1 .crp-ks{margin-top:6pt}.crp-c1 .crp-ks .sp{height:36pt}
+.crp-c2 .crp-mt td{font-size:8.5pt;line-height:10.4pt}.crp-c2 .crp-mt td.j{line-height:9.3pt}.crp-c2 .crp-bx td.kk,.crp-c2 .crp-cat td{font-size:8.5pt;line-height:9.3pt}
+.crp-c2 .crp-bx td.tg{height:32pt}.crp-c2 .crp-sg td.sp{height:28pt}.crp-c2 .crp-ks .sp{height:30pt}`;
+const PT = 96 / 72, MMPX = 96 / 25.4, CR_BOT = 46;   // CR_BOT: batas bawah isi (pt dari tepi bawah kertas); garis footer di 36,9 pt
 const CR_PAPER = { A4: [210, 297], F4: [215, 330] };
 const crPaper = () => CR_PAPER[S.cr.kertas] || CR_PAPER.A4;
 let crFontP = null;
@@ -2537,10 +2545,12 @@ function crFontReady() {
   }
   return crFontP;
 }
-/* Potongan rapor satu siswa (HTML) sebelum dipecah per halaman */
-function crParts(ctx, st) {
-  const R = crSiswa(ctx, st), sk = D.sekolah || {}, ta = ctx.ta, gk = guruTtd(gkOf(ctx.kelas)), kl = kelasLabel(ctx.kelas), nama = String(st.nama || '').toUpperCase();
-  const hr = (a, b, c, d) => `<tr><td>${a}</td><td>:&nbsp; ${b}</td><td>${c}</td><td>: ${d}</td></tr>`;
+/* Potongan rapor satu murid sebelum dipecah per halaman.
+   lv = tingkat rapat (0 normal, 1 jarak dirapatkan, 2 rapat + huruf tabel 8,5 pt) dipakai otomatis bila membuat halaman lebih penuh / lebih sedikit. */
+function crParts(ctx, st, lv = 0) {
+  const R = crSiswa(ctx, st), sk = D.sekolah || {}, ta = ctx.ta, gk = guruTtd(gkOf(ctx.kelas)), kl = kelasLabel(ctx.kelas), nama = String(st.nama || '').toUpperCase(), gf = [1, .6, .45][lv];
+  const hv = (v, g) => `<div class="hv" style="gap:${g}pt"><span>:</span><span>${v}</span></div>`;
+  const hr = (a, b, c, d) => `<tr><td class="l">${a}</td><td>${hv(b, 5.6)}</td><td class="l">${c}</td><td>${hv(d, 3)}</td></tr>`;
   const head = `<table class="crp-hd"><colgroup><col style="width:21.8%"><col style="width:47.6%"><col style="width:17.6%"><col></colgroup>${hr('Nama Murid', esc(nama), 'Kelas', esc(kl))}${hr('NIS/NISN', `${esc(st.nis || '-')} / ${esc(st.nisn || '-')}`, 'Fase', faseOf(ctx.kelas))}${hr('Sekolah', esc(sk.nama_sekolah || '-'), 'Semester', rpSem())}${hr('Alamat', esc(sk.alamat || '-'), 'Tahun Ajaran', esc(ta ? ta.tahun : '-'))}</table><div class="crp-hl"></div>`;
   const rows = [];
   ['wajib', 'pilihan'].forEach(g => {
@@ -2550,44 +2560,77 @@ function crParts(ctx, st) {
   });
   if (!rows.length) rows.push({ h: '<tr><td colspan="4" class="c">Belum ada mata pelajaran</td></tr>' });
   const ek = [...R.ek]; while (ek.length < 2) ek.push(null);
-  const blocks = [
-    { gap: 14.2, h: `<table class="crp-bx"><tr><th>Kokurikuler</th></tr><tr><td class="kk">${esc(R.kk).replace(/\n/g, '<br>')}</td></tr></table>` },
-    { gap: 14.1, h: `<table class="crp-ek"><colgroup><col style="width:4.71%"><col style="width:29.41%"><col></colgroup><tr><th>No</th><th>Ekstrakurikuler</th><th>Keterangan</th></tr>${ek.map((x, i) => `<tr><td>${i + 1}</td><td>${x ? esc(x.nama) : ''}</td><td>${x ? esc(x.ket) : ''}</td></tr>`).join('')}</table>` },
-    { gap: 11.3, h: `<div class="crp-two"><table class="crp-ab"><colgroup><col style="width:60.4%"><col></colgroup><tr><th colspan="2">Ketidakhadiran</th></tr><tr><td>Sakit</td><td>:   ${R.S}   hari</td></tr><tr><td>Izin</td><td>:   ${R.I}   hari</td></tr><tr><td>Tanpa Keterangan</td><td>:   ${R.A}   hari</td></tr></table><table class="crp-bx crp-cat"><tr><th>Catatan Wali Kelas</th></tr><tr><td>${esc(R.catatan).replace(/\n/g, '<br>')}</td></tr></table></div>` },
-    ...(crGenap(ctx) ? [{ gap: 8.5, h: `<div class="crp-kn">Keterangan Kenaikan Kelas :  ${esc(R.naik || '..............................')}</div>` }] : []),
-    { gap: 11.3, h: '<table class="crp-bx"><tr><th>Tanggapan Orang Tua/Wali Murid</th></tr><tr><td class="tg"></td></tr></table>' },
-    { gap: 11.3, h: `<table class="crp-sg"><colgroup><col style="width:64.1%"><col></colgroup><tr><td></td><td>${tempatTgl(abTglLong(ctx.tgl || today()), sk)}</td></tr><tr><td>Orang Tua Murid</td><td> Wali Kelas</td></tr><tr><td class="sp"></td><td class="sp"></td></tr><tr><td><u>....................................</u></td><td><b><u>${esc(gk.nama || '..............................')}</u></b></td></tr><tr><td></td><td>NIP.  ${esc(gk.nip || '-')}</td></tr></table>
+  const items = [
+    { t: 'tt', h: '<div class="crp-tt">LAPORAN HASIL BELAJAR</div>' },
+    { t: 'tb', gap: 0, open: `<table class="crp-mt"><colgroup><col style="width:5.88%"><col style="width:23.53%"><col style="width:11.76%"><col></colgroup>`, thead: '<tr><th>No</th><th>Mata Pelajaran</th><th>Nilai Akhir</th><th>Capaian Kompetensi</th></tr>', rows },
+    { t: 'kk', gap: 14.2 * gf, txt: R.kk },
+    { t: 'tb', gap: 14.1 * gf, open: '<table class="crp-ek"><colgroup><col style="width:4.71%"><col style="width:29.41%"><col></colgroup>', thead: '<tr><th>No</th><th>Ekstrakurikuler</th><th>Keterangan</th></tr>', rows: ek.map((x, i) => ({ h: `<tr><td>${i + 1}</td><td>${x ? esc(x.nama) : ''}</td><td>${x ? esc(x.ket) : ''}</td></tr>` })) },
+    { t: 'bx', gap: 11.3 * gf, h: `<div class="crp-two"><table class="crp-ab"><colgroup><col style="width:60.4%"><col></colgroup><tr><th colspan="2">Ketidakhadiran</th></tr><tr><td>Sakit</td><td>:   ${R.S}   hari</td></tr><tr><td>Izin</td><td>:   ${R.I}   hari</td></tr><tr><td>Tanpa Keterangan</td><td>:   ${R.A}   hari</td></tr></table><table class="crp-bx crp-cat"><tr><th>Catatan Wali Kelas</th></tr><tr><td>${esc(R.catatan).replace(/\n/g, '<br>')}</td></tr></table></div>` },
+    ...(crGenap(ctx) ? [{ t: 'bx', gap: 8.5 * gf, h: `<div class="crp-kn">Keterangan Kenaikan Kelas :  ${esc(R.naik || '..............................')}</div>` }] : []),
+    { t: 'bx', gap: 11.3 * gf, h: '<table class="crp-bx"><tr><th>Tanggapan Orang Tua/Wali Murid</th></tr><tr><td class="tg"></td></tr></table>' },
+    { t: 'bx', gap: 11.3 * gf, h: `<table class="crp-sg"><colgroup><col style="width:64.1%"><col></colgroup><tr><td></td><td>${tempatTgl(abTglLong(ctx.tgl || today()), sk)}</td></tr><tr><td>Orang Tua Murid</td><td> Wali Kelas</td></tr><tr><td class="sp"></td><td class="sp"></td></tr><tr><td><u>....................................</u></td><td><b><u>${esc(gk.nama || '..............................')}</u></b></td></tr><tr><td></td><td>NIP.  ${esc(gk.nip || '-')}</td></tr></table>
       <div class="crp-ks"><div>Kepala Sekolah</div><div class="sp"></div><div><b><u>${esc(sk.kepala_sekolah || '..............................')}</u></b></div><div>NIP.  ${esc(sk.nip_kepsek || '-')}</div></div>` }
   ];
   const foot = n => `<div class="crp-ft"><span>${esc(kl)}  | ${esc(nama)} | ${esc(st.nis || st.nisn || '')}</span><span>Halaman   : ${n}</span></div>`;
-  return { head, foot, rows, blocks, title: '<div class="crp-tt">LAPORAN HASIL BELAJAR</div>',
-    colg: '<colgroup><col style="width:5.88%"><col style="width:23.53%"><col style="width:11.76%"><col></colgroup>', thead: '<tr><th>No</th><th>Mata Pelajaran</th><th>Nilai Akhir</th><th>Capaian Kompetensi</th></tr>' };
+  return { head, foot, items, cls: lv ? ' crp-c1' + (lv > 1 ? ' crp-c2' : '') : '' };
 }
+const crKK = (txt, head) => `<table class="crp-bx">${head ? '<tr><th>Kokurikuler</th></tr>' : ''}<tr><td class="kk${head === 1 ? '' : ' ks'}">${esc(txt).replace(/\n/g, '<br>')}</td></tr></table>`;
 let crMeas = null;
-/* Ukur tinggi tiap baris/blok di halaman bayangan, lalu susun halaman: baris tabel tidak terpotong, judul kelompok tidak tertinggal sendirian */
-function crPages(ctx, st) {
-  const [W, H] = crPaper(), P = crParts(ctx, st);
+/* Susun halaman dari hasil ukur: isi halaman diisi sepenuh mungkin. Baris tabel tidak terpotong (judul tabel diulang),
+   judul kelompok tidak tertinggal sendirian, teks Kokurikuler boleh bersambung ke halaman berikutnya, tanda tangan tetap utuh. */
+function crLayout(ctx, st, lv) {
+  const [W, H] = crPaper(), P = crParts(ctx, st, lv);
   if (!crMeas || !crMeas.isConnected) { crMeas = document.createElement('div'); crMeas.style.cssText = 'position:absolute;left:-30000px;top:0;visibility:hidden;pointer-events:none'; document.body.appendChild(crMeas); }
-  crMeas.innerHTML = `<style>${CR_CSS}</style><div class="crp" style="width:${W}mm;height:${H}mm">${P.head}<div class="crp-b">${P.title}<table class="crp-mt">${P.colg}<thead>${P.thead}</thead><tbody>${P.rows.map(r => r.h).join('')}</tbody></table>${P.blocks.map(b => `<div style="padding-top:${b.gap}pt">${b.h}</div>`).join('')}</div></div>`;
+  const one = it => it.t === 'tt' ? it.h : it.t === 'tb' ? `${it.open}<thead>${it.thead}</thead><tbody>${it.rows.map(r => r.h).join('')}</tbody></table>` : it.t === 'kk' ? crKK(it.txt, 1) : it.h;
+  crMeas.innerHTML = `<style>${CR_CSS}</style><div class="crp${P.cls}" style="width:${W}mm;height:${H}mm">${P.head}<div class="crp-b">${P.items.map(it => `<div class="crp-x">${one(it)}</div>`).join('')}</div></div>`;
   const pg = crMeas.querySelector('.crp'), bd = pg.querySelector('.crp-b'), hgt = e => e.getBoundingClientRect().height;
-  const limit = H * MMPX - CR_BOT * PT - (bd.getBoundingClientRect().top - pg.getBoundingClientRect().top) - 4;
-  const hT = hgt(bd.querySelector('.crp-tt')), hH = hgt(bd.querySelector('.crp-mt thead')), tr = [...bd.querySelectorAll('.crp-mt tbody > tr')].map(hgt), bx = [...bd.children].slice(2).map(hgt);
-  const pages = []; let cur = [P.title], used = hT, rows = null;
-  const closeT = () => { if (rows) { cur.push(`<table class="crp-mt">${P.colg}<thead>${P.thead}</thead><tbody>${rows.join('')}</tbody></table>`); rows = null; } };
-  const brk = () => { closeT(); pages.push(cur); cur = []; used = 0; };
-  P.rows.forEach((r, i) => {
-    const need = (rows ? 0 : hH) + tr[i] + (r.g && tr[i + 1] ? tr[i + 1] : 0);
-    if (used + need > limit && (rows ? rows.length : cur.length > 1)) brk();
-    if (!rows) { rows = []; used += hH; }
-    rows.push(r.h); used += tr[i];
-  });
-  closeT();
-  P.blocks.forEach((b, i) => {
-    if (used + bx[i] > limit && cur.length) brk();
-    const first = !cur.length; cur.push(`<div style="padding-top:${first ? 0 : b.gap}pt">${b.h}</div>`); used += bx[i] - (first ? b.gap * PT : 0);
+  const limit = H * MMPX - CR_BOT * PT - (bd.getBoundingClientRect().top - pg.getBoundingClientRect().top) - 3;
+  const box = [...bd.children];
+  P.items.forEach((it, i) => { it.hh = hgt(box[i]); if (it.t === 'tb') { it.th = hgt(box[i].querySelector('thead')); it.rh = [...box[i].querySelectorAll('tbody > tr')].map(hgt); } });
+  const probe = html => { const d = document.createElement('div'); d.innerHTML = html; bd.appendChild(d); const h = hgt(d); d.remove(); return h; };
+  const pages = [], gaps = []; let cur = [], used = 0;
+  const put = (html, gapPt) => { const g = cur.length ? gapPt : 0; cur.push(g ? `<div style="padding-top:${g}pt">${html}</div>` : html); return g * PT; };
+  const brk = () => { pages.push(cur); gaps.push(Math.max(0, limit - used)); cur = []; used = 0; };
+  P.items.forEach(it => {
+    const gp = it.gap * PT;
+    if (it.t === 'tt') { cur.push(it.h); used += it.hh; return; }
+    if (it.t === 'tb') {
+      let rows = null, g = 0;
+      const close = () => { if (rows) { const t = `${it.open}<thead>${it.thead}</thead><tbody>${rows.join('')}</tbody></table>`; cur.push(g ? `<div style="padding-top:${it.gap}pt">${t}</div>` : t); rows = null; } };
+      it.rows.forEach((r, i) => {
+        const need = (rows ? 0 : (cur.length ? gp : 0) + it.th) + it.rh[i] + (r.g && it.rh[i + 1] ? it.rh[i + 1] : 0);
+        if (used + need > limit && (rows ? rows.length : cur.length)) { close(); brk(); }
+        if (!rows) { rows = []; g = cur.length && gp ? gp : 0; used += g + it.th; }
+        rows.push(r.h); used += it.rh[i];
+      });
+      close(); return;
+    }
+    if (it.t === 'kk') {
+      const need = (cur.length ? gp : 0) + it.hh;
+      if (used + need <= limit || !cur.length) { used += put(crKK(it.txt, 1), it.gap) + it.hh; return; }
+      // tidak muat: isi sisa halaman dengan awal teks, sisanya bersambung di halaman berikutnya
+      const tok = String(it.txt || '').split(/(\s+)/), room = limit - used - gp;
+      let lo = 0, hi = tok.length;
+      while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (probe(crKK(tok.slice(0, m).join(''), 2)) <= room) lo = m; else hi = m - 1; }
+      const a = tok.slice(0, lo).join('').trim();
+      if (a.split(/\s+/).length >= 6 && lo < tok.length) {
+        used += put(crKK(a, 2), it.gap) + probe(crKK(a, 2)); brk();
+        const b = tok.slice(lo).join('').trim(); used += probe(crKK(b, 0)); cur.push(crKK(b, 0)); return;
+      }
+      brk(); used += it.hh; cur.push(crKK(it.txt, 1)); return;
+    }
+    const h = it.hh;   // blok utuh
+    if (used + (cur.length ? gp : 0) + h > limit && cur.length) brk();
+    used += put(it.h, it.gap) + h;
   });
   pages.push(cur); crMeas.innerHTML = '';
-  return pages.map((c, i) => `<div class="crp" style="width:${W}mm;height:${H}mm">${P.head}<div class="crp-b">${c.join('')}</div>${P.foot(i + 1)}</div>`);
+  return { lv, n: pages.length, gap: gaps.reduce((a, b) => a + b, 0), html: pages.map((c, i) => `<div class="crp${P.cls}" style="width:${W}mm;height:${H}mm">${P.head}<div class="crp-b">${c.join('')}</div>${P.foot(i + 1)}</div>`) };
+}
+/* Pilih tata letak terbaik: halaman paling sedikit, lalu ruang kosong di bawah halaman (selain terakhir) paling kecil.
+   Rapat tingkat 1 hanya dipakai bila jelas mengisi halaman; tingkat 2 (huruf kecil) hanya bila mengurangi jumlah halaman. */
+function crPages(ctx, st) {
+  const L = [0, 1, 2].map(lv => crLayout(ctx, st, lv)), score = x => x.n * 1e6 + x.gap + [0, 45, 600][x.lv];
+  return L.reduce((a, b) => score(b) < score(a) ? b : a).html;
 }
 function crCetakHTML(ctx) {
   const c = S.cr, sis = ctx.sis; if (!sis.some(s => s.id === c.sid)) c.sid = sis[0].id;
@@ -2597,7 +2640,7 @@ function crCetakHTML(ctx) {
   const pages = crPages(ctx, sis[i]);
   return `${warn.length ? `<div class="note" style="margin:0 0 12px">${warn.join('<br>')}</div>` : ''}
   <div class="card" style="margin-bottom:14px"><div class="toolbar" style="margin:0"><button class="btn ic" data-act="crNav" data-d="-1" title="Siswa sebelumnya" ${i <= 0 ? 'disabled' : ''}>${ic('chevL', 16)}</button><select class="inp" id="crSid" data-ch="crSid" style="max-width:300px">${optHTML(sis.map((s, k) => ({ v: s.id, l: `${k + 1}. ${s.nama}` })), c.sid)}</select><button class="btn ic" data-act="crNav" data-d="1" title="Siswa berikutnya" ${i >= sis.length - 1 ? 'disabled' : ''}>${ic('chevR', 16)}</button><span class="cnt" id="crPgN">${pages.length} halaman</span><span class="sp"></span><button class="btn" data-act="crPrint" data-all="0">${ic('print', 16)} Cetak Siswa Ini</button><button class="btn pri" data-act="crPrint" data-all="1">${ic('print', 16)} Cetak Semua (${sis.length})</button></div>
-  <p class="muted" style="margin-top:10px;font-size:12px">Format Laporan Hasil Belajar (e-Rapor): identitas murid di setiap halaman dan nomor halaman per murid. Urutan & kelompok mapel mengikuti menu <b>Mapel & TP</b>; mapel pilihan hanya muncul bila murid memiliki nilainya${ipas ? '; <b>IPAS tidak dicetak</b> untuk kelas 1 dan 2' : ''}. Pada dialog cetak pilih ukuran kertas yang sama dan skala 100%.</p></div>
+  <p class="muted" style="margin-top:10px;font-size:12px">Format Laporan Hasil Belajar (e-Rapor): identitas murid di setiap halaman dan nomor halaman per murid. Urutan & kelompok mapel mengikuti menu <b>Mapel & TP</b>; mapel pilihan hanya muncul bila murid memiliki nilainya${ipas ? '; <b>IPAS tidak dicetak</b> untuk kelas 1 dan 2' : ''}. Pada dialog cetak pilih <b>ukuran kertas yang sama</b> dengan pilihan di atas (A4 / F4), <b>Margin: Default</b> dan <b>Skala 100%</b> agar footer tepat di bagian bawah kertas.</p></div>
   <div class="cr-wrap"><style>${CR_CSS}</style><div class="cr-sheets" id="crPrev">${pages.join('')}</div></div>`;
 }
 function crShow() {
@@ -2609,7 +2652,8 @@ function crShow() {
 }
 CH.crSid = el => { S.cr.sid = el.value; crShow(); };
 ACT.crNav = el => { const sis = S._cr?.sis || [], i = sis.findIndex(s => s.id === S.cr.sid) + Number(el.dataset.d); if (sis[i]) { S.cr.sid = sis[i].id; crShow(); } };
-CH.crOpt = el => { S.cr[el.dataset.k] = el.value; if (S._cr) { if (el.dataset.k === 'tgl') S._cr.tgl = el.value || today(); crShow(); } };
+const crKertasSaved = () => { try { return localStorage.getItem('ag_kertas') || 'A4'; } catch (e) { return 'A4'; } };
+CH.crOpt = el => { S.cr[el.dataset.k] = el.value; if (el.dataset.k === 'kertas') { try { localStorage.setItem('ag_kertas', el.value); } catch (e) { /* abaikan */ } } if (S._cr) { if (el.dataset.k === 'tgl') S._cr.tgl = el.value || today(); crShow(); } };
 ACT.crPrint = async el => {
   const ctx = S._cr; if (!ctx || !ctx.res) return;
   const list = el.dataset.all === '1' ? ctx.sis : ctx.sis.filter(s => s.id === S.cr.sid); if (!list.length) return;
