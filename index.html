@@ -7,7 +7,11 @@
 <!-- PWA: manifest.json sebagai Data URI (disesuaikan ulang oleh JS agar start_url benar) -->
 <link rel="manifest" id="ag-manifest" href="data:application/manifest+json;base64,eyJuYW1lIjogIkd1cnVLdSAtIEFkbWluaXN0cmFzaSBHdXJ1IiwgInNob3J0X25hbWUiOiAiR3VydUt1IiwgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsICJzdGFydF91cmwiOiAiLiIsICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNGREUzRDgiLCAidGhlbWVfY29sb3IiOiAiI0Y4Nzc1RiIsICJsYW5nIjogImlkIiwgImljb25zIjogW3sic3JjIjogImRhdGE6aW1hZ2Uvc3ZnK3htbDtiYXNlNjQsUEhOMlp5QjRiV3h1Y3owbmFIUjBjRG92TDNkM2R5NTNNeTV2Y21jdk1qQXdNQzl6ZG1jbklIWnBaWGRDYjNnOUp6QWdNQ0ExTVRJZ05URXlKejQ4WkdWbWN6NDhiR2x1WldGeVIzSmhaR2xsYm5RZ2FXUTlKMmNuSUhneFBTY3dKeUI1TVQwbk1DY2dlREk5SnpFbklIa3lQU2N4Sno0OGMzUnZjQ0J2Wm1aelpYUTlKekFuSUhOMGIzQXRZMjlzYjNJOUp5TTRRemREUmpBbkx6NDhjM1J2Y0NCdlptWnpaWFE5SnpFbklITjBiM0F0WTI5c2IzSTlKeU0yUkRWQ1JUQW5MejQ4TDJ4cGJtVmhja2R5WVdScFpXNTBQand2WkdWbWN6NDhjbVZqZENCM2FXUjBhRDBuTlRFeUp5Qm9aV2xuYUhROUp6VXhNaWNnY25nOUp6RXlNQ2NnWm1sc2JEMG5kWEpzS0NObktTY3ZQanh3WVhSb0lHUTlKMDB5TURBZ016WXdiRFl3TFRJd09FMHlPVEFnTXpZd2JEWXdMVEl3T0NjZ2MzUnliMnRsUFNkM2FHbDBaU2NnYzNSeWIydGxMWGRwWkhSb1BTY3pPQ2NnYzNSeWIydGxMV3hwYm1WallYQTlKM0p2ZFc1a0p5Qm1hV3hzUFNkdWIyNWxKeTgrUEM5emRtYysiLCAic2l6ZXMiOiAiNTEyeDUxMiIsICJ0eXBlIjogImltYWdlL3N2Zyt4bWwiLCAicHVycG9zZSI6ICJhbnkifV19">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<!-- Font dimuat tanpa menahan tampilan pertama (non-blocking); sementara memakai font sistem -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
 <title>GuruKu - Administrasi Guru</title>
 <style id="ag-style">
 #ag{
@@ -28,7 +32,7 @@
   .hide{display:none!important}
 
   /* ===== Shell ===== */
-  .shell{position:absolute;inset:22px;border-radius:32px;background:var(--glass);backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4);box-shadow:0 30px 80px rgba(210,110,80,.22),inset 0 0 0 1px rgba(255,255,255,.7);display:grid;grid-template-columns:232px minmax(0,1fr);overflow:hidden}
+  .shell{position:absolute;inset:22px;border-radius:32px;background:rgba(255,255,255,.8);box-shadow:0 30px 80px rgba(210,110,80,.22),inset 0 0 0 1px rgba(255,255,255,.7);display:grid;grid-template-columns:232px minmax(0,1fr);overflow:hidden}
   .side{padding:22px 16px;display:flex;flex-direction:column;gap:16px;background:rgba(248,248,250,.55);border-right:1px solid var(--line);overflow-y:auto}
   .brand{display:flex;align-items:center;gap:10px;padding:0 6px;font-size:20px;color:var(--ink)}
   .brand b{font-weight:800;letter-spacing:-.02em}
@@ -55,8 +59,10 @@
   .iconbtn:hover{background:rgba(255,255,255,.9)}
   .dot{position:absolute;top:8px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--vio1);border:2px solid #fff;display:none}
   .avatar-btn{width:40px;height:40px;border-radius:50%;font-weight:800;color:#fff;font-size:13px;background:linear-gradient(135deg,var(--blue1),var(--vio2));box-shadow:0 8px 18px rgba(109,91,224,.3)}
-  .content{flex:1;overflow:auto;padding:4px 28px 32px;scroll-behavior:smooth}
+  .content{flex:1;overflow:auto;padding:4px 28px 32px;overscroll-behavior:contain}
   .loading{display:grid;place-items:center;height:260px}
+  .boot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink);font-size:22px}
+  .boot-logo{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;background:linear-gradient(135deg,var(--coral1),var(--coral2));box-shadow:0 10px 24px rgba(248,119,95,.35)}
   .spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--coral2);animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
@@ -176,7 +182,7 @@
   .fld textarea{resize:vertical;min-height:70px}
   .sw{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--ink);padding:8px 0}
   .sw input{width:18px;height:18px;accent-color:var(--coral2)}
-  .modal-bg{position:absolute;inset:0;z-index:50;background:rgba(38,34,63,.38);backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;opacity:0;transition:.2s}
+  .modal-bg{position:absolute;inset:0;z-index:50;background:rgba(38,34,63,.46);display:grid;place-items:center;padding:18px;opacity:0;transition:.2s}
   .modal-bg.show{opacity:1}.modal-bg.top{z-index:80}
   .modal{background:#fff;border-radius:28px;width:min(560px,100%);max-height:calc(100% - 10px);display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(38,34,63,.3);animation:pop .25s ease}
   .modal.wide{width:min(860px,100%)}.modal.sm{width:min(380px,100%)}
@@ -372,7 +378,7 @@
     .qmore{min-height:80px;flex-direction:row}
     .frm{grid-template-columns:1fr}
     .pgrow{grid-template-columns:1fr}
-    .bnav{display:flex;position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:66px;z-index:40;background:rgba(255,255,255,.82);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);border-radius:26px;box-shadow:0 18px 40px rgba(120,100,160,.28),inset 0 0 0 1px rgba(255,255,255,.8);padding:7px;gap:4px}
+    .bnav{display:flex;position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:66px;z-index:40;background:rgba(255,255,255,.96);border-radius:26px;box-shadow:0 18px 40px rgba(120,100,160,.28),inset 0 0 0 1px rgba(255,255,255,.8);padding:7px;gap:4px}
     .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:20px;font-size:10px;font-weight:700;color:var(--text);transition:.2s}
     .bnav button.on{background:linear-gradient(135deg,var(--coral1),var(--coral2));color:#fff;box-shadow:0 8px 18px rgba(248,119,95,.35)}
     .jgrid{display:none}.jlist{display:block}
@@ -393,7 +399,7 @@
 </style>
 </head>
 <body>
-<div id="ag"></div>
+<div id="ag"><div class="boot"><span class="boot-logo">//</span><b>GuruKu.</b><span class="spin"></span></div></div>
 <script type="module">
 /* =====================================================================
    GURUKU \u2014 Administrasi Guru SD  (Supabase \u2022 PWA \u2022 1 file \u2022 Glassmorphism)
@@ -411,12 +417,10 @@ const tokenFetch = (input, init = {}) => {
   if (GURU_TOKEN) h.set('x-guru-token', GURU_TOKEN);
   return fetch(input, { ...init, headers: h });
 };
-if (!IS_PREVIEW) {
-  try {
-    const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-    sb = mod.createClient(String(SUPABASE_URL).trim().replace(/\/+$/, ''), String(SUPABASE_ANON_KEY).trim(), { global: { fetch: tokenFetch }, auth: { persistSession: true, autoRefreshToken: true, storageKey: 'guruku-admin-auth' } });
-  } catch (e) { sbError = e; }
-}
+// Pustaka Supabase diunduh paralel sejak awal (tidak menahan skrip lain); init() menunggunya sebelum memakai database
+const sbReady = IS_PREVIEW ? Promise.resolve() : import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')
+  .then(mod => { sb = mod.createClient(String(SUPABASE_URL).trim().replace(/\/+$/, ''), String(SUPABASE_ANON_KEY).trim(), { global: { fetch: tokenFetch }, auth: { persistSession: true, autoRefreshToken: true, storageKey: 'guruku-admin-auth' } }); })
+  .catch(e => { sbError = e; });
 const root = document.getElementById('ag');
 
 /* ------------------------- Konstanta & state ------------------------- */
@@ -436,7 +440,6 @@ const NAV = [
   { id: 'jurnal', l: 'Jurnal Mengajar', i: 'book', c: 'g-pink' },
   { id: 'absensi', l: 'Daftar Hadir', i: 'check', c: 'g-vio' },
   { id: 'nilai', l: 'Buku Nilai & Rapor', i: 'chart', c: 'g-coral' },
-  { id: 'rapor', l: 'Cetak Rapor', i: 'file', c: 'g-vio', r: 'gk' },
   { id: 'analisis', l: 'Analisis Soal', i: 'target', c: 'g-blue' },
   { id: 'bimbingan', l: 'Bimbingan Siswa', i: 'heart', c: 'g-pink' },
   { id: 'pengaturan', l: 'Pengaturan', i: 'gear', c: 'g-blue' }
@@ -445,7 +448,7 @@ const S = {
   user: null, role: null, route: 'dashboard', dashDate: null, dashSel: null,
   sf: { kelas: '', bim: '', q: '', page: 1, sel: new Set() },
   jf: { kelas: '', hari: 1 }, jr: {}, ab: { tab: 'input' }, nl: { tab: 'atur' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' },
-  bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { tab: 'cetak', kelas: '', sid: '', tgl: '', kertas: 'A4' }, notif: [], _tok: 0
+  bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { sid: '', tgl: '', kertas: 'A4' }, notif: [], _tok: 0
 };
 const D = { sekolah: {}, tahun_ajaran: [], kelas: [], siswa: [], mapel: [], jam_pelajaran: [], jadwal: [], penugasan: [], pgKelas: [], guru: [] };
 const PAGES = {}, ACT = {}, CH = {}, INP = {}, FORM = {}, EDIT = {};
@@ -682,7 +685,29 @@ function pvWriteOK(t, row) {
   if (!pvScope(t, [row], true).length || ((t === 'absensi' || t === 'absensi_harian') && !(MEM.siswa || []).some(x => x.id === row.siswa_id && x.kelas_id === row.kelas_id)))
     throw new Error(`new row violates row-level security policy for table "${t}"`);
 }
-async function dbList(t, o = {}) {
+/* ---- Cache baca (ringan saat berpindah menu): hasil query yang sama dipakai ulang selama QC_TTL,
+   permintaan yang sama dan bersamaan digabung, dan cache tabel dihapus setiap kali tabel itu diubah dari aplikasi. ---- */
+const QC = new Map(), QC_TTL = 60000;
+const qcClone = v => { try { return structuredClone(v); } catch (e) { return JSON.parse(JSON.stringify(v)); } };
+function qcGet(t, key, fn) {
+  const k = t + '|' + key, hit = QC.get(k);
+  if (hit && Date.now() - hit.at < QC_TTL) return hit.p.then(qcClone);
+  const p = fn(); QC.set(k, { t, at: Date.now(), p });
+  p.catch(() => { if (QC.get(k)?.p === p) QC.delete(k); });
+  return p.then(qcClone);
+}
+const qcDrop = t => { for (const [k, v] of QC) if (v.t === t) QC.delete(k); };
+const qcClear = () => QC.clear();
+async function dbList(t, o = {}) { return qcGet(t, JSON.stringify([o.f || [], o.order || []]), () => dbFetch(t, o)); }
+async function dbCount(t, f = []) {
+  return qcGet(t, 'count:' + JSON.stringify(f), async () => {
+    if (IS_PREVIEW) return pvScope(t, (MEM[t] || []).filter(x => match(x, f))).length;
+    let q = sb.from(t).select('id', { count: 'exact', head: true });
+    for (const [c, op, v] of f) q = q[op](c, v);
+    const { count, error } = await q; if (error) throw error; return count || 0;
+  });
+}
+async function dbFetch(t, o = {}) {
   if (IS_PREVIEW) {
     let r = pvScope(t, (MEM[t] || []).filter(x => match(x, o.f)).map(x => ({ ...x })));
     for (const [c, asc = true] of [...(o.order || [])].reverse()) r.sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1));
@@ -703,7 +728,7 @@ async function dbList(t, o = {}) {
   return out;
 }
 async function dbInsert(t, rows) {
-  rows = Array.isArray(rows) ? rows : [rows];
+  rows = Array.isArray(rows) ? rows : [rows]; qcDrop(t);
   if (IS_PREVIEW) {
     MEM[t] = MEM[t] || []; const out = [];
     for (const r of rows) { pvWriteOK(t, r); chkUniq(t, r); const n = { id: uid(), created_at: new Date().toISOString(), ...r }; MEM[t].push(n); out.push({ ...n }); }
@@ -712,21 +737,22 @@ async function dbInsert(t, rows) {
   const out = [];
   for (let i = 0; i < rows.length; i += 500) {
     const { data, error } = await sb.from(t).insert(rows.slice(i, i + 500)).select();
-    if (error) throw error; out.push(...data);
+    if (error) { qcDrop(t); throw error; } out.push(...data);
   }
-  return out;
+  qcDrop(t); return out;
 }
 async function dbUpdate(t, id, patch) {
+  qcDrop(t);
   if (IS_PREVIEW) {
     const r = (MEM[t] || []).find(x => x.id === id); if (!r) throw new Error('Data tidak ditemukan');
     pvWriteOK(t, r); pvWriteOK(t, { ...r, ...patch }); chkUniq(t, { ...r, ...patch }, id); Object.assign(r, patch); return { ...r };
   }
   const { data, error } = await sb.from(t).update(patch).eq('id', id).select();
-  if (error) throw error; return data && data[0];
+  qcDrop(t); if (error) throw error; return data && data[0];
 }
 async function dbUpsert(t, rows, conflict) {
   rows = Array.isArray(rows) ? rows : [rows];
-  if (!rows.length) return;
+  if (!rows.length) return; qcDrop(t);
   if (IS_PREVIEW) {
     MEM[t] = MEM[t] || []; const cols = conflict.split(',');
     for (const r of rows) {
@@ -738,16 +764,19 @@ async function dbUpsert(t, rows, conflict) {
   }
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await sb.from(t).upsert(rows.slice(i, i + 500), { onConflict: conflict });
-    if (error) throw error;
+    if (error) { qcDrop(t); throw error; }
   }
+  qcDrop(t);
 }
 async function dbDelete(t, filters) {
+  qcClear();   // hapus bisa berantai (ON DELETE CASCADE) ke tabel lain
   if (IS_PREVIEW) { pvWriteOK(t, null); pvScope(t, (MEM[t] || []).filter(r => match(r, filters))).forEach(r => memDelete(t, r.id)); return; }
   let q = sb.from(t).delete();
   for (const [c, op, v] of filters) q = q[op](c, v);
-  const { error } = await q; if (error) throw error;
+  const { error } = await q; qcClear(); if (error) throw error;
 }
 async function dbRpc(name, args) {
+  if (!['sesi_valid', 'setup_dibutuhkan'].includes(name)) qcClear();
   if (!IS_PREVIEW) { const { data, error } = await sb.rpc(name, args); if (error) throw error; return data; }
   const P = MEM.pengguna = MEM.pengguna || [];
   switch (name) {
@@ -856,10 +885,13 @@ function seedPreview() {
 }
 async function autoSetupDatabase() {
   if (IS_PREVIEW) { seedPreview(); return; }
+  const flag = 'ag_setup_ok:' + SUPABASE_URL;
+  try { if (localStorage.getItem(flag)) return; } catch (e) { /* abaikan */ }   // sudah pernah dicek di perangkat ini: tidak perlu tanya server lagi
   try {
     // cek apakah tabel masih kosong (select dijalankan di dalam fungsi SQL karena belum ada yang login)
     const perlu = await dbRpc('setup_dibutuhkan', {});
     if (perlu) await dbRpc('seed_awal', {});        // suntik data awal: akun guru, profil, tahun ajaran, jam, mapel
+    try { localStorage.setItem(flag, '1'); } catch (e) { /* abaikan */ }
   } catch (e) { console.warn('autoSetupDatabase:', e); S.setupErr = e; }
 }
 
@@ -1102,13 +1134,13 @@ ACT.logout = async () => {
   try { if (!IS_PREVIEW && sb && S.role === 'admin') await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* abaikan */ }
   try { if (S.role === 'guru') await dbRpc('logout_guru', {}); } catch (e) { /* abaikan */ }
   try { localStorage.removeItem('ag_sess'); } catch (e) { /* abaikan */ }
-  GURU_TOKEN = null; S.user = null; S.role = null; S.route = 'dashboard'; S.notif = [];
-  Object.assign(S, { sf: { kelas: '', bim: '', q: '', page: 1, sel: new Set() }, jf: { kelas: '', hari: 1 }, jr: {}, ab: { tab: 'input' }, nl: { tab: 'atur' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' }, bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { tab: 'cetak', kelas: '', sid: '', tgl: '', kertas: 'A4' }, dashDate: null, dashSel: null });
+  GURU_TOKEN = null; S.user = null; S.role = null; S.route = 'dashboard'; S.notif = []; qcClear();
+  Object.assign(S, { sf: { kelas: '', bim: '', q: '', page: 1, sel: new Set() }, jf: { kelas: '', hari: 1 }, jr: {}, ab: { tab: 'input' }, nl: { tab: 'atur' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' }, bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { sid: '', tgl: '', kertas: 'A4' }, dashDate: null, dashSel: null });
   D.kelas = []; D.siswa = []; D.mapel = []; D.jadwal = []; D.penugasan = []; D.pgKelas = []; D.guru = [];
   closePop(); renderLogin();
 };
 async function enterApp() {
-  root.innerHTML = `<div class="login"><div class="spin"></div></div>`;
+  root.innerHTML = `<div class="boot"><span class="boot-logo">//</span><b>GuruKu.</b><span class="spin"></span></div>`; qcClear();
   try { await reload('sekolah', 'tahun_ajaran', 'kelas', 'siswa', 'mapel', 'jam_pelajaran', 'jadwal', 'penugasan', 'guru'); } catch (e) { toastErr(e); }
   if (isAdmin()) { try { await syncGK(); } catch (e) { console.warn('syncGK:', e); } }
   if (!navFor().some(n => n.id === S.route)) S.route = 'dashboard';
@@ -1225,11 +1257,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal
 PAGES.dashboard = {
   async render() {
     const t = today(), sel = S.dashDate || t, hi = hariIdx(sel), mStart = t.slice(0, 8) + '01';
-    const [jur, abs, jm, pen] = await Promise.all([
+    const ta = taAktif();
+    const [jur, abs, jm, nPen, har] = await Promise.all([
       dbList('jurnal', { f: [['tanggal', 'eq', sel]] }), dbList('absensi', { f: [['tanggal', 'eq', sel]] }),
-      dbList('jurnal', { f: [['tanggal', 'gte', mStart], ['tanggal', 'lte', t]] }), dbList('penilaian', {})
+      dbCount('jurnal', [['tanggal', 'gte', mStart], ['tanggal', 'lte', t]]), dbCount('penilaian', ta ? [['tahun_ajaran_id', 'eq', ta.id]] : []),
+      dbList('absensi_harian', { f: [['tanggal', 'eq', sel]] })
     ]);
-    const har = await dbList('absensi_harian', { f: [['tanggal', 'eq', sel]] });
     const ses = sessionsOf(hi, jur, abs, har); S._ses = ses;
     const cur = ses.find(s => s.key === S.dashSel) || ses.find(s => !s.jurnal) || ses[0];
     const done = ses.filter(s => s.jurnal).length, pct = ses.length ? Math.round(done / ses.length * 100) : 0;
@@ -1260,13 +1293,13 @@ PAGES.dashboard = {
         <div class="stat">${bub('school', 'g-vio')}<div><b>${kelasScope().length}</b><small>${isAdmin() ? 'Kelas' : 'Kelas diampu'}</small></div></div>
         <div class="stat">${bub('users', 'g-blue')}<div><b>${aktif.length}</b><small>Siswa aktif</small></div></div>
         <div class="stat">${bub('check', 'g-ora')}<div><b>${hP}</b><small>Kehadiran ${sel === t ? 'hari ini' : fmtD(sel)}</small></div></div>
-        <div class="stat">${bub('book', 'g-pink')}<div><b>${jm.length}</b><small>Jurnal bulan ini</small></div></div>
+        <div class="stat">${bub('book', 'g-pink')}<div><b>${jm}</b><small>Jurnal bulan ini</small></div></div>
       </div>
       <div class="sec-h"><h2>Aksi <b>Cepat</b></h2></div>
       <div class="qa">
         <div class="qcard g-vio"><span class="qi">${ic('check', 20)}</span><b>${isAdmin() ? 'Rekap Absensi' : 'Absensi'}</b><small>${ses.length} sesi ${sel === t ? 'hari ini' : 'pada tanggal ini'}</small><button class="btn wht sm" data-go="absensi">Buka</button></div>
-        <div class="qcard g-pink"><span class="qi">${ic('book', 20)}</span><b>${isAdmin() ? 'Rekap Jurnal' : 'Jurnal'}</b><small>${jm.length} jurnal bulan ini</small><button class="btn wht sm" data-go="jurnal">Buka</button></div>
-        <div class="qcard g-ora"><span class="qi">${ic('chart', 20)}</span><b>${isAdmin() ? 'Rekap Nilai' : 'Nilai'}</b><small>${pen.length} penilaian</small><button class="btn wht sm" data-go="nilai">Buka</button></div>
+        <div class="qcard g-pink"><span class="qi">${ic('book', 20)}</span><b>${isAdmin() ? 'Rekap Jurnal' : 'Jurnal'}</b><small>${jm} jurnal bulan ini</small><button class="btn wht sm" data-go="jurnal">Buka</button></div>
+        <div class="qcard g-ora"><span class="qi">${ic('chart', 20)}</span><b>${isAdmin() ? 'Rekap Nilai' : 'Nilai'}</b><small>${nPen} penilaian semester ini</small><button class="btn wht sm" data-go="nilai">Buka</button></div>
         <div class="qmore" data-go="bimbingan"><span class="mb">${ic('chevR', 18)}</span>Bimbingan</div>
       </div>
       <div class="sec-h"><h2>Rutinitas <b>Harian</b></h2></div>
@@ -1406,7 +1439,7 @@ ACT.bulkKelas = () => {
   if (!adminOnly()) return;
   const ids = [...S.sf.sel];
   openForm({ title: `Pindah Kelas (${ids.length} siswa)`, fields: [{ k: 'kelas_id', l: 'Kelas tujuan', t: 'select', o: kelasOpts(), ph: '\u2014 Tanpa kelas \u2014', w: 'full' }], submit: 'Pindahkan',
-    onSubmit: async v => { for (const id of ids) await dbUpdate('siswa', id, { kelas_id: v.kelas_id }); await reload('siswa'); S.sf.sel.clear(); toast('Siswa dipindahkan'); renderView(true); } });
+    onSubmit: async v => { await Promise.all(ids.map(id => dbUpdate('siswa', id, { kelas_id: v.kelas_id }))); await reload('siswa'); S.sf.sel.clear(); toast('Siswa dipindahkan'); renderView(true); } });
 };
 ACT.bulkDel = async () => {
   if (!adminOnly()) return;
@@ -1595,7 +1628,7 @@ PAGES.mapel = {
     } else {
       const row = (m, i, n) => `<tr><td><span class="ord"><button class="ib" data-act="mapelGeser" data-id="${m.id}" data-d="-1" title="Naikkan" ${i === 0 ? 'disabled' : ''}>${ic('chevU', 15)}</button><b>${i + 1}</b><button class="ib" data-act="mapelGeser" data-id="${m.id}" data-d="1" title="Turunkan" ${i === n - 1 ? 'disabled' : ''}>${ic('chevD', 15)}</button></span></td><td class="muted">${esc(m.kode || '-')}</td><td><b>${esc(m.nama)}</b><br>${klpBadge(m)} ${tipeBadge(m)}</td><td>${pengampuChips(m.id)}</td>
       <td class="r">${mTipe(m) === 'kelas' ? '<span class="muted" style="font-size:12px;margin-right:6px">Otomatis dari Data Kelas</span>' : `<button class="btn sm pri" data-act="pengampu" data-id="${m.id}">${ic('check', 14)} Atur Pengampu</button>`}<button class="ib" data-act="edit" data-t="mapel" data-id="${m.id}" title="Ubah mapel">${ic('edit', 16)}</button><button class="ib bad" data-act="del" data-t="mapel" data-id="${m.id}" data-rl="mapel,jadwal,penugasan" data-msg="Hapus mapel ${esc(m.nama)}? Penugasan, jadwal, jurnal, absensi dan nilai mapel ini ikut terhapus." title="Hapus">${ic('trash', 16)}</button></td></tr>`;
-      body = `<p class="muted" style="margin-bottom:10px">Urutan dan kelompok di sini dipakai pada <b>Cetak Rapor</b>, Rekap Semua Mapel, dan semua daftar mapel. Mapel <b>pilihan</b> hanya tampil di rapor siswa yang memiliki nilai mapel tersebut. TP & deskripsi tiap mapel diisi guru pengampu di tab <b>TP & Deskripsi</b>.</p>
+      body = `<p class="muted" style="margin-bottom:10px">Urutan dan kelompok di sini dipakai pada <b>Cetak Rapor</b> (menu Buku Nilai & Rapor) dan semua daftar mapel. Mapel <b>pilihan</b> hanya tampil di rapor siswa yang memiliki nilai mapel tersebut. TP & deskripsi tiap mapel diisi guru pengampu di tab <b>TP & Deskripsi</b>.</p>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Urutan</th><th>Kode</th><th>Mata Pelajaran</th><th>Guru & Kelas Pengampu</th><th></th></tr></thead><tbody>${grpRows(D.mapel, 5, row)}</tbody></table></div>`;
     }
     return `${head}${tabs}<div class="card">${body}</div>`;
@@ -1610,7 +1643,7 @@ ACT.mapelGeser = async el => {
   [grp[i], grp[j]] = [grp[j], grp[i]];
   $$('[data-act=mapelGeser]').forEach(b => { b.disabled = true; });
   try {
-    for (const [k, x] of grp.entries()) if (Number(x.urutan) !== k + 1) await dbUpdate('mapel', x.id, { urutan: k + 1 });
+    await Promise.all(grp.map((x, k) => Number(x.urutan) !== k + 1 ? dbUpdate('mapel', x.id, { urutan: k + 1 }) : null));
     await reload('mapel'); renderView(true);
   } catch (e) { toastErr(e); renderView(true); }
 };
@@ -1618,7 +1651,7 @@ function mapelGuru(tabs) {
   const ms = mapelSaya(), myK = D.kelas.filter(k => k.guru_kelas_id === ME());
   const head = phead('Mapel & TP Saya', `${ms.length} mata pelajaran`, roTag('Ditetapkan oleh Admin'));
   if (!ms.length) return `${head}${tabs}<div class="card">${empty('grad', 'Belum ada mata pelajaran untuk Anda', 'Admin menetapkan mapel & kelas Anda di menu Mapel & TP. Hubungi Admin sekolah.')}</div>`;
-  return `${head}${tabs}${myK.length ? `<div class="note" style="margin:0 0 14px">Anda <b>Guru Kelas ${myK.map(k => esc(k.nama)).join(', ')}</b> (${D.siswa.filter(s => myK.some(k => k.id === s.kelas_id) && s.aktif !== false).length} siswa): mengisi absensi harian, bimbingan siswa, dan mencetak rapor.</div>` : ''}
+  return `${head}${tabs}${myK.length ? `<div class="note" style="margin:0 0 14px">Anda <b>Guru Kelas ${myK.map(k => esc(k.nama)).join(', ')}</b> (${D.siswa.filter(s => myK.some(k => k.id === s.kelas_id) && s.aktif !== false).length} siswa): mengisi absensi harian, bimbingan siswa, dan mencetak rapor. <button class="btn sm vio" data-act="gotoCetak" data-k="${myK[0].id}" style="margin-left:6px">${ic('print', 14)} Cetak Rapor</button></div>` : ''}
   <div style="display:grid;gap:14px">${ms.map(m => {
     const ps = D.penugasan.filter(p => p.mapel_id === m.id && K(p.kelas_id)).sort((a, b) => kSort(K(a.kelas_id), K(b.kelas_id)));
     return `<div class="card"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">${bub('grad', 'g-coral')}<div style="flex:1"><h3 style="color:var(--ink);font-size:16px">${esc(m.nama)}</h3><span class="muted">${esc(m.kode || '')}${m.kode ? ' • ' : ''}${mTipe(m) === 'kelas' ? 'Guru Kelas' : 'Guru Mapel'}</span></div>${klpBadge(m)}</div>
@@ -1629,6 +1662,7 @@ function mapelGuru(tabs) {
     }).join('')}</tbody></table></div></div>`;
   }).join('')}</div>`;
 }
+ACT.gotoCetak = el => { Object.assign(S.nl, { tab: 'cetak', kelas: el.dataset.k }); go('nilai'); };
 ACT.gotoWork = el => {
   const { to, k, m } = el.dataset;
   if (to === 'tp') { Object.assign(S.tp, { kelas: k, mapel: m }); S.pm.tab = 'tp'; go('mapel'); return; }
@@ -1701,7 +1735,7 @@ ACT.tpSalin = async el => {
   if (!tuju.length) return;
   if (!await confirmBox(`Simpan ${t.list.length} TP ${M(mapel)?.nama || ''} lalu salin ke kelas ${tuju.map(k => k.nama).join(', ')}? TP di kelas tujuan akan diganti.`, 'Simpan & Salin', { icon: 'file', cls: 'pri' })) return;
   el.disabled = true;
-  try { for (const kid of [kelas, ...tuju.map(k => k.id)]) await tpSimpan(kid, mapel, t); toast(`TP tersimpan dan disalin ke ${tuju.length} kelas`); renderView(true); } catch (e) { toastErr(e); el.disabled = false; }
+  try { await Promise.all([kelas, ...tuju.map(k => k.id)].map(kid => tpSimpan(kid, mapel, t))); toast(`TP tersimpan dan disalin ke ${tuju.length} kelas`); renderView(true); } catch (e) { toastErr(e); el.disabled = false; }
 };
 ACT.gotoTP = () => { Object.assign(S.tp, { kelas: S.nl.kelas, mapel: S.nl.mapel }); S.pm.tab = 'tp'; go('mapel'); };
 /* Admin: ringkasan TP semua mapel x kelas (hanya lihat; TP diisi guru pengampu) */
@@ -2019,18 +2053,19 @@ const pnLabel = p => p.jenis === 'Sumatif TP' ? `Sumatif TP ${p.tp_ke || '?'}` :
 function nlDefaults() {
   const n = S.nl, adm = isAdmin(), ks = kelasScope();
   if (!n.kelas || !ks.some(k => k.id === n.kelas)) n.kelas = ks[0]?.id || '';
-  const okTab = adm ? ['rapor', 'semua'] : ['atur', 'input', 'sikap', 'rapor', ...(isGK(n.kelas) ? ['semua'] : [])];
+  const okTab = adm ? ['rapor', 'catatan', 'cetak'] : ['atur', 'input', 'sikap', 'rapor', ...(isGK(n.kelas) ? ['catatan', 'cetak'] : [])];
   if (!okTab.includes(n.tab)) n.tab = adm ? 'rapor' : 'atur';
   if (!n.mapel || !mapelFor(n.kelas).some(m => m.id === n.mapel)) n.mapel = mapelFor(n.kelas)[0]?.id || '';
 }
-async function nlData(kelas = S.nl.kelas, mapel = S.nl.mapel) {
-  const ta = taAktif();
-  const f = [['kelas_id', 'eq', kelas], ['mapel_id', 'eq', mapel]]; if (ta) f.push(['tahun_ajaran_id', 'eq', ta.id]);
-  const pen = await dbList('penilaian', { f, order: [['tanggal'], ['created_at']] }); S._pen = pen;
-  const nilai = pen.length ? await dbList('nilai', { f: [['penilaian_id', 'in', pen.map(p => p.id)]] }) : [];
-  const nm = new Map(nilai.map(x => [x.penilaian_id + ':' + x.siswa_id, Number(x.nilai)]));
-  return { pen, nm, sis: D.siswa.filter(s => s.kelas_id === kelas && s.aktif !== false).sort(byNama) };
+const sisKelas = kelas => D.siswa.filter(s => s.kelas_id === kelas && s.aktif !== false).sort(byNama);
+const nlF = (kelas, mapel) => { const ta = taAktif(), f = [['kelas_id', 'eq', kelas], ['mapel_id', 'eq', mapel]]; if (ta) f.push(['tahun_ajaran_id', 'eq', ta.id]); return f; };
+/* Query "in" dipecah per 80 id (URL tidak terlalu panjang) dan dijalankan paralel */
+async function dbListIn(t, col, ids, f = []) {
+  ids = [...new Set(ids.filter(Boolean))]; if (!ids.length) return [];
+  const parts = []; for (let i = 0; i < ids.length; i += 80) parts.push(ids.slice(i, i + 80));
+  return (await Promise.all(parts.map(x => dbList(t, { f: [...f, [col, 'in', x]] })))).flat();
 }
+const nlNilaiMap = rows => new Map(rows.map(x => [x.penilaian_id + ':' + x.siswa_id, Number(x.nilai)]));
 
 /* ---- Tab 1: Input Nilai (penilaian) ---- */
 /* Kolom TP 1..n (sesuai Pengaturan Rapor), ASTS dan ASAS dibuat otomatis: guru langsung mengetik nilai tanpa memilih TP / judul. */
@@ -2053,14 +2088,16 @@ ACT.nlDelPen = async el => {
   try { await dbDelete('penilaian', [['id', 'eq', el.dataset.id]]); toast('Penilaian dihapus'); renderView(true); } catch (e) { toastErr(e); }
 };
 async function nlInput() {
-  const { kelas, mapel } = S.nl, ta = taAktif();
-  let { pen, nm, sis } = await nlData();
+  const { kelas, mapel } = S.nl, ta = taAktif(), sis = sisKelas(kelas);
   if (!sis.length) return empty('users', 'Kelas ini belum memiliki siswa', 'Admin perlu menambahkan siswa ke kelas ini.');
-  const f = [['kelas_id', 'eq', kelas], ['mapel_id', 'eq', mapel]]; if (ta) f.push(['tahun_ajaran_id', 'eq', ta.id]);
-  let rs = (await dbList('rapor_setting', { f }))[0];
+  const f = nlF(kelas, mapel);
+  let [pen, [rs], anList] = await Promise.all([dbList('penilaian', { f, order: [['tanggal'], ['created_at']] }), dbList('rapor_setting', { f }), dbList('analisis_soal', { f, order: [['tanggal', false]] })]);
   if (!rs) [rs] = await dbInsert('rapor_setting', [{ kelas_id: kelas, mapel_id: mapel, tahun_ajaran_id: ta ? ta.id : null, pengaturan: {} }]);
-  const cfg = rpCfg(rs), anList = await dbList('analisis_soal', { f }), okSrc = id => id && anList.some(a => a.id === id);
+  const cfg = rpCfg(rs), okSrc = id => id && anList.some(a => a.id === id);
   const aSts = okSrc(cfg.asts_src) ? cfg.asts_src : '', aSas = okSrc(cfg.asas_src) ? cfg.asas_src : '', anJudul = id => (anList.find(a => a.id === id) || {}).judul || '';
+  const anRec = id => anList.find(a => a.id === id);
+  const [nilai, mAsts, mAsas] = await Promise.all([dbListIn('nilai', 'penilaian_id', pen.map(p => p.id)), rpAnalisisRec(anRec(aSts), sis), rpAnalisisRec(anRec(aSas), sis)]);
+  const nm = nlNilaiMap(nilai);
   // Bersihkan kolom Sumatif TP kosong di luar jumlah TP / duplikat (sisa pembuatan otomatis sebelum jumlah TP diatur)
   const adaNilai = new Set(); nm.forEach((v, k) => { if (v != null) adaNilai.add(String(k).split(':')[0]); });
   const seenTp = new Set(), buang = [];
@@ -2069,8 +2106,7 @@ async function nlInput() {
     if ((k > cfg.jtp || dup) && !adaNilai.has(p.id)) buang.push(p.id);
   });
   if (buang.length) { await dbDelete('penilaian', [['id', 'in', buang]]); pen = pen.filter(p => !buang.includes(p.id)); }
-  pen = await nlEnsurePen(kelas, mapel, cfg, pen, aSts, aSas); S._pen = pen;
-  const [mAsts, mAsas] = await Promise.all([rpAnalisis(aSts, sis), rpAnalisis(aSas, sis)]);
+  pen = await nlEnsurePen(kelas, mapel, cfg, pen, aSts, aSas);
   const first = arr => [...arr].sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.created_at || '').localeCompare(String(b.created_at || '')))[0];
   const jtp = cfg.jtp, kkm = S._kktp = cfg.kktp, cols = [];
   for (let k = 1; k <= jtp; k++) cols.push({ lb: `TP ${k}`, jn: 'Sumatif TP', p: first(pen.filter(x => x.jenis === 'Sumatif TP' && Number(x.tp_ke) === k)) });
@@ -2112,39 +2148,42 @@ ACT.nlSave = async el => {
   el.disabled = true;
   try {
     if (ups.length) await dbUpsert('nilai', ups, 'penilaian_id,siswa_id');
-    for (const i of del) await dbDelete('nilai', [['penilaian_id', 'eq', i.dataset.pid], ['siswa_id', 'eq', i.dataset.sid]]);
+    await Promise.all(del.map(i => dbDelete('nilai', [['penilaian_id', 'eq', i.dataset.pid], ['siswa_id', 'eq', i.dataset.sid]])));
     toast(`${ins.length} nilai tersimpan`); renderView(true);
   } catch (e) { toastErr(e); el.disabled = false; }
 };
 
 /* ---- Data rapor (tersinkron) ---- */
-async function rpAnalisis(aid, sis) {
-  if (!aid) return null;
-  const rec = (await dbList('analisis_soal', { f: [['id', 'eq', aid]] }))[0]; if (!rec) return null;
-  const n = anN(rec), jw = await dbList('analisis_jawaban', { f: [['analisis_id', 'eq', aid]] });
-  const jm = new Map(jw.map(x => [x.siswa_id, { j: String(x.jawaban || '').toUpperCase(), si: anNorm(x.skor_isian, n.is), su: anNorm(x.skor_uraian, n.ur) }]));
+function rpAnMap(rec, jw, sis) {
+  if (!rec) return null;
+  const n = anN(rec), jm = new Map(jw.map(x => [x.siswa_id, { j: String(x.jawaban || '').toUpperCase(), si: anNorm(x.skor_isian, n.is), su: anNorm(x.skor_uraian, n.ur) }]));
   const m = new Map(); anHitung(rec, jm, sis).rows.forEach(r => { if (r.ada) m.set(r.s.id, Math.round(r.nilai * 100) / 100); });
   return m;
+}
+async function rpAnalisisRec(rec, sis) { return rec ? rpAnMap(rec, await dbList('analisis_jawaban', { f: [['analisis_id', 'eq', rec.id]] }), sis) : null; }
+function rpAbsenFrom(rows, c, har) {
+  const m = new Map(), r2 = rows.filter(r => r.tanggal >= c.dari && r.tanggal <= c.sampai);
+  r2.forEach(r => { const o = m.get(r.siswa_id) || { S: 0, I: 0, A: 0 }; if (o[r.status] != null) o[r.status]++; m.set(r.siswa_id, o); });
+  return { m, hari: new Set(r2.map(r => r.tanggal)).size, sumber: har ? 'Absensi Harian (guru kelas)' : 'Absensi per mapel' };
 }
 async function rpAbsen(c, kelas, mapel) {
   const har = mTipe(M(mapel)) === 'kelas', f = [['kelas_id', 'eq', kelas], ['tanggal', 'gte', c.dari], ['tanggal', 'lte', c.sampai]];
   if (!har) f.push(['mapel_id', 'eq', mapel]);
-  const rows = await dbList(har ? 'absensi_harian' : 'absensi', { f }), m = new Map();
-  rows.forEach(r => { const o = m.get(r.siswa_id) || { S: 0, I: 0, A: 0 }; if (o[r.status] != null) o[r.status]++; m.set(r.siswa_id, o); });
-  return { m, hari: new Set(rows.map(r => r.tanggal)).size, sumber: har ? 'Absensi Harian (guru kelas)' : 'Absensi per mapel' };
+  return rpAbsenFrom(await dbList(har ? 'absensi_harian' : 'absensi', { f }), c, har);
 }
 async function rpData(kelas = S.nl.kelas, mapel = S.nl.mapel, create = !isAdmin()) {
-  const ta = taAktif();
-  const { pen, nm, sis } = await nlData(kelas, mapel);
-  const f = [['kelas_id', 'eq', kelas], ['mapel_id', 'eq', mapel]]; if (ta) f.push(['tahun_ajaran_id', 'eq', ta.id]);
-  let rec = (await dbList('rapor_setting', { f }))[0] || null;
+  const ta = taAktif(), sis = sisKelas(kelas), f = nlF(kelas, mapel);
+  let [pen, [rec], anList] = await Promise.all([dbList('penilaian', { f, order: [['tanggal'], ['created_at']] }), dbList('rapor_setting', { f }), dbList('analisis_soal', { f, order: [['tanggal', false]] })]);
   if (!rec && create) [rec] = await dbInsert('rapor_setting', [{ kelas_id: kelas, mapel_id: mapel, tahun_ajaran_id: ta ? ta.id : null, pengaturan: {} }]);
   if (!rec) return { rec: null, sis };
-  const cfg = rpCfg(rec);
-  const [nil, anList] = await Promise.all([dbList('rapor_nilai', { f: [['rapor_id', 'eq', rec.id]] }), dbList('analisis_soal', { f, order: [['tanggal', false]] })]);
-  const ok = id => id && anList.some(a => a.id === id);
+  const cfg = rpCfg(rec), ok = id => id && anList.some(a => a.id === id);
   if (!ok(cfg.asts_src)) cfg.asts_src = ''; if (!ok(cfg.asas_src)) cfg.asas_src = '';
-  const [anAsts, anAsas, ab] = await Promise.all([rpAnalisis(cfg.asts_src, sis), rpAnalisis(cfg.asas_src, sis), cfg.absen === 'auto' ? rpAbsen(cfg, kelas, mapel) : null]);
+  const anRec = id => anList.find(a => a.id === id);
+  const [nilai, nil, anAsts, anAsas, ab] = await Promise.all([dbListIn('nilai', 'penilaian_id', pen.map(p => p.id)), dbList('rapor_nilai', { f: [['rapor_id', 'eq', rec.id]] }),
+    rpAnalisisRec(anRec(cfg.asts_src), sis), rpAnalisisRec(anRec(cfg.asas_src), sis), cfg.absen === 'auto' ? rpAbsen(cfg, kelas, mapel) : null]);
+  return rpVals({ rec, sis, cfg, pen, nm: nlNilaiMap(nilai), nil, anList, anAsts, anAsas, ab });
+}
+function rpVals({ rec, sis, cfg, pen, nm, nil, anList, anAsts, anAsas, ab }) {
   const avgOf = (ps, sid) => { const v = ps.map(p => nm.get(p.id + ':' + sid)).filter(x => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 : null; };
   const byTp = k => pen.filter(p => Number(p.tp_ke) === k + 1 && p.jenis !== 'ASTS' && p.jenis !== 'ASAS');
   const pAsts = pen.filter(p => p.jenis === 'ASTS'), pAsas = pen.filter(p => p.jenis === 'ASAS'), store = new Map(nil.map(x => [x.siswa_id, x]));
@@ -2191,52 +2230,42 @@ function rpHitung(c, sis, vals) {
   return { rows, mm: { sh, at, as }, avg: P.length ? P.reduce((s, r) => s + r.akhir, 0) / P.length : null, N: P.length };
 }
 
-/* ---- Tab 5: Rekap Nilai Rapor Semua Mapel (guru kelas & admin, hanya baca) ---- */
+/* ---- Data rapor SEMUA mapel satu kelas (untuk Cetak Rapor): dimuat sekaligus dalam 2 tahap query paralel,
+   bukan ±5 query berurutan per mapel. Perhitungan memakai rpVals yang sama dengan Buku Nilai. ---- */
 const nlMapelKelas = kelas => { const ids = new Set([...D.jadwal.filter(j => j.kelas_id === kelas).map(j => j.mapel_id), ...(D.pgKelas || D.penugasan).filter(p => p.kelas_id === kelas).map(p => p.mapel_id)]); return [...ids].map(id => M(id)).filter(Boolean).sort(byUrut); };
 async function rpSemuaData(kelas) {
-  const sis = D.siswa.filter(s => s.kelas_id === kelas && s.aktif !== false).sort(byNama), ms = nlMapelKelas(kelas);
-  const res = await Promise.all(ms.map(async m => {
-    try { const ctx = await rpData(kelas, m.id, false); if (!ctx.rec) return { m, ok: false }; const H = rpHitung(ctx.cfg, ctx.sis, ctx.vals); return { m, ok: true, H, cfg: ctx.cfg, by: new Map(H.rows.map(r => [r.s.id, r])) }; }
-    catch (e) { return { m, ok: false, err: e }; }
-  }));
-  const rows = sis.map((st, i) => {
-    const v = res.map(x => x.ok && x.by.get(st.id) && x.by.get(st.id).ada ? x.by.get(st.id).akhir : null), a = v.filter(x => x != null);
-    return { s: st, no: i + 1, v, jml: a.reduce((x, y) => x + y, 0), rata: a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, n: a.length };
+  const ta = taAktif(), sis = sisKelas(kelas), ms = nlMapelKelas(kelas), f = [['kelas_id', 'eq', kelas]]; if (ta) f.push(['tahun_ajaran_id', 'eq', ta.id]);
+  const [penAll, rsAll, anAll] = await Promise.all([dbList('penilaian', { f, order: [['tanggal'], ['created_at']] }), dbList('rapor_setting', { f }), dbList('analisis_soal', { f, order: [['tanggal', false]] })]);
+  const recs = new Map();
+  ms.forEach(m => {
+    const rec = rsAll.find(x => x.mapel_id === m.id); if (!rec) return;
+    const cfg = rpCfg(rec), ok = id => id && anAll.some(a => a.id === id && a.mapel_id === m.id);
+    if (!ok(cfg.asts_src)) cfg.asts_src = ''; if (!ok(cfg.asas_src)) cfg.asas_src = '';
+    recs.set(m.id, { rec, cfg });
   });
-  const P = rows.filter(r => r.n).sort((a, b) => b.jml - a.jml); P.forEach((r, i) => { r.rank = i > 0 && P[i - 1].jml === r.jml ? P[i - 1].rank : i + 1; });
-  return { kelas, sis, res, rows, avgMapel: res.map(x => x.ok && x.H.avg != null ? x.H.avg : null) };
+  const auto = [...recs].filter(([, x]) => x.cfg.absen === 'auto'), hMap = mid => mTipe(M(mid)) === 'kelas';
+  let dari = '9999-12-31', sampai = '0000-01-01'; auto.forEach(([, x]) => { if (x.cfg.dari < dari) dari = x.cfg.dari; if (x.cfg.sampai > sampai) sampai = x.cfg.sampai; });
+  const af = [['kelas_id', 'eq', kelas], ['tanggal', 'gte', dari], ['tanggal', 'lte', sampai]], mMapel = auto.filter(([mid]) => !hMap(mid)).map(([mid]) => mid);
+  const [nilai, rnAll, jwAll, har, abs] = await Promise.all([
+    dbListIn('nilai', 'penilaian_id', penAll.map(p => p.id)),
+    dbListIn('rapor_nilai', 'rapor_id', [...recs.values()].map(x => x.rec.id)),
+    dbListIn('analisis_jawaban', 'analisis_id', [...recs.values()].flatMap(x => [x.cfg.asts_src, x.cfg.asas_src])),
+    auto.some(([mid]) => hMap(mid)) ? dbList('absensi_harian', { f: af }) : [],
+    mMapel.length ? dbList('absensi', { f: [...af, ['mapel_id', 'in', mMapel]] }) : []
+  ]);
+  const nm = nlNilaiMap(nilai), anMap = id => { const r = id && anAll.find(a => a.id === id); return r ? rpAnMap(r, jwAll.filter(j => j.analisis_id === id), sis) : null; };
+  const res = ms.map(m => {
+    const x = recs.get(m.id); if (!x) return { m, ok: false };
+    try {
+      const { rec, cfg } = x, har1 = hMap(m.id);
+      const ctx = rpVals({ rec, sis, cfg, pen: penAll.filter(p => p.mapel_id === m.id), nm, nil: rnAll.filter(r => r.rapor_id === rec.id), anList: anAll.filter(a => a.mapel_id === m.id),
+        anAsts: anMap(cfg.asts_src), anAsas: anMap(cfg.asas_src), ab: cfg.absen === 'auto' ? rpAbsenFrom(har1 ? har : abs.filter(a => a.mapel_id === m.id), cfg, har1) : null });
+      const H = rpHitung(ctx.cfg, ctx.sis, ctx.vals);
+      return { m, ok: true, H, cfg: ctx.cfg, by: new Map(H.rows.map(r => [r.s.id, r])) };
+    } catch (e) { return { m, ok: false, err: e }; }
+  });
+  return { kelas, sis, res };
 }
-async function rpSemuaHTML(kelas) {
-  if (!kelas) return `<div class="card">${empty('trophy', 'Belum ada kelas', 'Pilih kelas terlebih dahulu.')}</div>`;
-  const Dt = await rpSemuaData(kelas); S._rs = Dt;
-  if (!Dt.res.length) return `<div class="card">${empty('trophy', 'Belum ada mapel', 'Belum ada mapel yang dijadwalkan atau ditugaskan di kelas ini.')}</div>`;
-  const head = Dt.res.map(x => `<th class="c" title="${esc(x.m.nama)}">${esc(x.m.nama)}${x.ok ? '' : '<br><small style="color:var(--bad)">belum diisi</small>'}</th>`).join('');
-  const cell = (x, v) => v == null ? '<span class="muted">-</span>' : `<b style="color:${v >= x.cfg.kktp ? 'var(--ink)' : 'var(--bad)'}">${v}</b>`;
-  const body = Dt.rows.map(r => `<tr><td class="c muted">${r.no}</td><td><div class="who">${avatar(r.s.nama)}<div><b>${esc(r.s.nama)}</b><small>${esc(r.s.nisn || r.s.nis || '')}</small></div></div></td>${Dt.res.map((x, i) => `<td class="c">${x.ok ? cell(x, r.v[i]) : '<span class="muted">-</span>'}</td>`).join('')}<td class="c"><b>${r.n ? r.jml : '-'}</b></td><td class="c">${r.rata == null ? '-' : f1(r.rata)}</td><td class="c">${r.rank || '-'}</td></tr>`).join('');
-  const foot = `<tr><td></td><td><b>Rata-rata kelas</b></td>${Dt.avgMapel.map(v => `<td class="c"><b>${v == null ? '-' : f1(v)}</b></td>`).join('')}<td></td><td class="c"><b>${(() => { const a = Dt.rows.filter(r => r.rata != null); return a.length ? f1(a.reduce((x, r) => x + r.rata, 0) / a.length) : '-'; })()}</b></td><td></td></tr>`;
-  const diisi = Dt.res.filter(x => x.ok).length;
-  return `<div class="card"><div class="toolbar" style="margin:0 0 12px"><span class="cnt">${Dt.res.length} mapel &bull; ${diisi} sudah diatur guru</span><span class="muted" style="font-size:12px">Nilai Akhir rapor tiap mapel (merah = di bawah KKTP mapel tersebut). Hanya baca.</span><span class="sp"></span><button class="btn pri" data-act="rsPrint">${ic('print', 16)} Cetak</button><button class="btn" data-act="rsXlsx">${ic('dl', 16)} Ekspor Excel</button></div>
-  <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">No</th><th>Nama Siswa</th>${head}<th class="c">Jumlah</th><th class="c">Rata-rata</th><th class="c">Peringkat</th></tr></thead><tbody>${body}${foot}</tbody></table></div></div>`;
-}
-const rsTable = Dt => ({
-  head: ['No', 'NISN', 'Nama Siswa', ...Dt.res.map(x => x.m.nama), 'Jumlah', 'Rata-rata', 'Peringkat'],
-  body: [...Dt.rows.map(r => [r.no, r.s.nisn || r.s.nis || '', r.s.nama, ...r.v.map(v => v == null ? '-' : v), r.n ? r.jml : '-', r.rata == null ? '-' : f1(r.rata), r.rank || '-']),
-    ['', '', 'Rata-rata kelas', ...Dt.avgMapel.map(v => v == null ? '-' : f1(v)), '', '', '']]
-});
-ACT.rsPrint = () => {
-  const Dt = S._rs; if (!Dt) return; const t = rsTable(Dt), kid = Dt.kelas;
-  printHTML('REKAP NILAI RAPOR SEMUA MATA PELAJARAN', `<p class="meta">Kelas ${esc(K(kid)?.nama || '-')} &bull; Semester ${rpSem()} &bull; Tahun Ajaran ${esc(taAktif() ? taAktif().tahun : '-')}</p>${tableHTML(t.head, t.body)}<p style="font-size:10px;margin-top:6px">Nilai Akhir rapor tiap mata pelajaran; tanda "-" berarti belum ada nilai.</p>`, true, ttdOf(isAdmin() ? gkOf(kid) : null, 'Guru Kelas'));
-};
-ACT.rsXlsx = async el => {
-  const Dt = S._rs; if (!Dt) return; el.disabled = true;
-  try {
-    const X = await loadXLSX(), t = rsTable(Dt), ws = X.utils.aoa_to_sheet([['REKAP NILAI RAPOR SEMUA MATA PELAJARAN'], [`Kelas ${K(Dt.kelas)?.nama || '-'} / Semester ${rpSem()} / ${taAktif() ? taAktif().tahun : '-'}`], [], t.head, ...t.body]);
-    ws['!cols'] = t.head.map((_, i) => ({ wch: i === 2 ? 28 : i === 1 ? 12 : 12 }));
-    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Rekap Semua Mapel');
-    X.writeFile(wb, `rekap-nilai-rapor-${K(Dt.kelas)?.nama || ''}.xlsx`.replace(/[\\/:*?"<>|]/g, '-'));
-  } catch (e) { toastErr(e); }
-  el.disabled = false;
-};
 
 /* ---- Tab 2: Pengaturan Rapor ---- */
 const rpF = (k, l, x = {}) => ({ k, l, t: 'number', min: 0, max: 100, step: 'any', ...x });
@@ -2411,13 +2440,15 @@ ACT.rpXlsx = async el => {
 
 PAGES.nilai = {
   async render() {
-    nlDefaults(); const n = S.nl, adm = isAdmin(); S._rp = null; S._rpH = null;
-    const semua = n.tab === 'semua';
-    const ctl = `<div class="toolbar" style="margin:0">${selCtl('nl.kelas', kOpts(), n.kelas)}${semua ? '' : selCtl('nl.mapel', mOpts(n.kelas), n.mapel)}<span class="badge b-vio">${esc(taAktif() ? `${taAktif().tahun} \u2022 Semester ${rpSem()}` : 'Tahun ajaran belum diatur')}</span>${adm && n.mapel && !semua ? `<span class="badge b-vio">Guru: ${esc(guruNama(guruIdOf(n.mapel, n.kelas)))}</span>` : ''}</div>`;
-    const tabList = adm ? [['rapor', 'Nilai Rapor per Mapel'], ['semua', 'Rekap Semua Mapel']] : [['atur', '1. Pengaturan Rapor'], ['input', '2. Input Nilai'], ['sikap', '3. Sikap & Kehadiran'], ['rapor', '4. Nilai Rapor & Cetak'], ...(isGK(n.kelas) ? [['semua', '5. Rekap Semua Mapel']] : [])];
+    nlDefaults(); const n = S.nl, adm = isAdmin(), ta = taAktif(); S._rp = null; S._rpH = null; S._cr = null;
+    const crT = n.tab === 'catatan' || n.tab === 'cetak', c = S.cr; c.tgl = c.tgl || today(); c.kertas = c.kertas || 'A4';
+    const ctl = `<div class="toolbar" style="margin:0">${selCtl('nl.kelas', kOpts(), n.kelas)}${crT ? '' : selCtl('nl.mapel', mOpts(n.kelas), n.mapel)}<span class="badge b-vio">${esc(ta ? `${ta.tahun} \u2022 Semester ${rpSem()}` : 'Tahun ajaran belum diatur')}</span>${adm && n.mapel && !crT ? `<span class="badge b-vio">Guru: ${esc(guruNama(guruIdOf(n.mapel, n.kelas)))}</span>` : ''}${n.tab === 'cetak' ? `<span class="sp"></span><span class="tp-lbl">Tanggal rapor</span><input class="inp" type="date" value="${c.tgl}" data-ch="crOpt" data-k="tgl"><select class="inp" data-ch="crOpt" data-k="kertas">${optHTML([{ v: 'A4', l: 'Kertas A4' }, { v: 'F4', l: 'Kertas F4 / Folio' }], c.kertas)}</select>` : ''}</div>`;
+    const gk = isGK(n.kelas);
+    const tabList = adm ? [['rapor', 'Nilai Rapor per Mapel'], ['catatan', 'Catatan Rapor Murid'], ['cetak', 'Cetak Rapor']]
+      : [['atur', '1. Pengaturan Rapor'], ['input', '2. Input Nilai'], ['sikap', '3. Sikap & Kehadiran'], ['rapor', '4. Nilai Rapor Mapel'], ...(gk ? [['catatan', '5. Catatan Rapor Murid'], ['cetak', '6. Cetak Rapor']] : [])];
     const tabs = `<div class="tabs">${tabList.map(([v, l]) => `<button class="tab ${n.tab === v ? 'on' : ''}" data-act="tab" data-p="nl.tab" data-v="${v}">${l}</button>`).join('')}</div>`;
     let body;
-    if (semua) body = await rpSemuaHTML(n.kelas);
+    if (crT) body = n.kelas ? await crTab(n.tab, n.kelas) : `<div class="card">${empty('file', 'Belum ada kelas', 'Pilih kelas terlebih dahulu.')}</div>`;
     else if (!n.kelas || !n.mapel) body = `<div class="card">${empty('chart', adm ? 'Belum ada pengampu' : 'Belum ada mapel & kelas', adm ? 'Tetapkan guru pengampu di menu Mapel & TP.' : 'Admin menetapkan mapel & kelas Anda di menu Mapel & TP.')}</div>`;
     else if (n.tab === 'input') body = `<div class="card">${await nlInput()}</div>`;
     else {
@@ -2425,10 +2456,12 @@ PAGES.nilai = {
       if (!ctx.rec) body = `<div class="card">${empty('trophy', 'Belum ada nilai rapor', 'Guru pengampu belum membuka Buku Nilai untuk kelas dan mapel ini.')}</div>`;
       else { S._rp = ctx; body = n.tab === 'atur' ? `<div class="card">${rpAtur(ctx)}</div>` : n.tab === 'sikap' ? `<div class="card">${rpSikap(ctx)}</div>` : rpHasil(ctx); }
     }
-    return `${phead(adm ? 'Rekap Buku Nilai & Rapor' : 'Buku Nilai', K(n.kelas) ? `Kelas ${esc(K(n.kelas).nama)} \u2022 ${semua ? 'Semua Mapel' : esc(M(n.mapel)?.nama || '')}` : '', adm ? roTag('Diisi oleh guru') : '')}<div class="card" style="margin-bottom:14px;padding:12px 16px">${ctl}</div>${tabs}${body}`;
+    const sub = K(n.kelas) ? `${esc(kelasLabel(n.kelas))} \u2022 ${crT ? `Fase ${faseOf(n.kelas)}` : esc(M(n.mapel)?.nama || '')}` : '';
+    return `${phead(adm ? 'Rekap Buku Nilai & Rapor' : 'Buku Nilai & Rapor', sub, adm ? roTag('Diisi oleh guru') : '')}<div class="card" style="margin-bottom:14px;padding:12px 16px">${ctl}</div>${tabs}${body}`;
   },
   after() {
     if (S.nl.tab === 'sikap') rpRecalc();
+    if (S.nl.tab === 'catatan') crRow(null);
     if (S.nl.tab === 'atur') { const f = $('form[data-form=rpAtur]'); if (f) RP_BOBOT.forEach(([k]) => f.elements[k] && f.elements[k].setAttribute('data-in', 'rpTot')); }
   }
 };
@@ -2436,7 +2469,6 @@ PAGES.nilai = {
 /* Rapor per siswa (Laporan Hasil Belajar): mapel terurut & dikelompokkan Wajib / Pilihan (menu Mapel & TP),
    Nilai Akhir + deskripsi capaian dari Buku Nilai tiap guru pengampu, ketidakhadiran dari Absensi Harian,
    catatan guru kelas & ekstrakurikuler dari tabel rapor_catatan. Dicetak oleh guru kelas (Admin: lihat & cetak). */
-const crKelas = () => (isAdmin() ? D.kelas : D.kelas.filter(k => k.guru_kelas_id === ME())).slice().sort(kSort);
 const ROMAWI = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
 const tingkatOf = kid => { const s = String(K(kid)?.nama || '').trim().toUpperCase().replace(/^KELAS\s*/, ''), d = s.match(/^\d+/); if (d) return Number(d[0]); const r = s.match(/^(VI|IV|V|III|II|I)(?![A-Z]{2})/); return r ? ROMAWI[r[1]] : null; };
 const faseOf = kid => { const t = tingkatOf(kid); return !t || t > 6 ? '-' : t <= 2 ? 'A' : t <= 4 ? 'B' : 'C'; };
@@ -2635,27 +2667,16 @@ ACT.crSave = async el => {
   el.disabled = true;
   try { await dbUpsert('rapor_catatan', rows, 'siswa_id,tahun_ajaran_id'); toast(`Data rapor ${rows.length} murid tersimpan`); renderView(true); } catch (e) { toastErr(e); el.disabled = false; }
 };
-PAGES.rapor = {
-  async render() {
-    const c = S.cr, adm = isAdmin(), ks = crKelas(), ta = taAktif(); S._cr = null;
-    if (!c.kelas || !ks.some(k => k.id === c.kelas)) c.kelas = ks[0]?.id || '';
-    if (!['cetak', 'catatan'].includes(c.tab)) c.tab = 'cetak';
-    c.tgl = c.tgl || today(); c.kertas = c.kertas || 'A4';
-    const head = phead('Cetak Rapor', K(c.kelas) ? `${esc(kelasLabel(c.kelas))} • Fase ${faseOf(c.kelas)}` : '', adm ? roTag('Data diisi guru') : '');
-    if (!c.kelas) return `${head}<div class="card">${empty('file', adm ? 'Belum ada kelas' : 'Anda bukan guru kelas', adm ? 'Tambahkan kelas di menu Data Kelas.' : 'Rapor dicetak oleh guru kelas. Admin menetapkan guru kelas di menu Data Kelas.')}</div>`;
-    if (!ta) return `${head}<div class="card">${empty('cal', 'Tahun ajaran belum diatur', 'Admin perlu menambahkan dan mengaktifkan tahun ajaran di Pengaturan.')}</div>`;
-    const tabs = `<div class="tabs">${[['cetak', 'Pratinjau & Cetak'], ['catatan', 'Catatan, Kokurikuler, Ekskul & Kehadiran']].map(([v, l]) => `<button class="tab ${c.tab === v ? 'on' : ''}" data-act="tab" data-p="cr.tab" data-v="${v}">${l}</button>`).join('')}</div>`;
-    const ctl = `<div class="toolbar" style="margin:0">${selCtl('cr.kelas', ks.map(k => ({ v: k.id, l: kelasLabel(k.id) })), c.kelas)}<span class="badge b-vio">${esc(`${ta.tahun} • Semester ${rpSem()} (${ta.semester})`)}</span>${c.tab === 'cetak' ? `<span class="sp"></span><span class="tp-lbl">Tanggal rapor</span><input class="inp" type="date" value="${c.tgl}" data-ch="crOpt" data-k="tgl"><select class="inp" data-ch="crOpt" data-k="kertas">${optHTML([{ v: 'A4', l: 'Kertas A4' }, { v: 'F4', l: 'Kertas F4 / Folio' }], c.kertas)}</select>` : ''}</div>`;
-    const ctx = await crBase(c.kelas);
-    let body;
-    if (!ctx.sis.length) body = `<div class="card">${empty('users', 'Kelas ini belum memiliki murid', 'Daftar murid dikelola Admin di menu Data Siswa.')}</div>`;
-    else if (c.tab === 'catatan') body = crCatatanHTML(ctx);
-    else { const [Dt] = await Promise.all([rpSemuaData(c.kelas), crFontReady()]); Object.assign(ctx, Dt); body = crCetakHTML(ctx); }
-    S._cr = ctx;
-    return `${head}<div class="card" style="margin-bottom:14px;padding:12px 16px">${ctl}</div>${tabs}${body}`;
-  },
-  after() { if (S.cr.tab === 'catatan') crRow(null); }
-};
+/* Tab "Catatan Rapor Murid" & "Cetak Rapor" di menu Buku Nilai & Rapor (guru kelas untuk kelasnya; Admin: lihat & cetak) */
+async function crTab(tab, kelas) {
+  if (!taAktif()) return `<div class="card">${empty('cal', 'Tahun ajaran belum diatur', 'Admin perlu menambahkan dan mengaktifkan tahun ajaran di Pengaturan.')}</div>`;
+  const [ctx, Dt] = await Promise.all([crBase(kelas), tab === 'cetak' ? rpSemuaData(kelas) : null, tab === 'cetak' ? crFontReady() : null]);
+  if (!ctx.sis.length) return `<div class="card">${empty('users', 'Kelas ini belum memiliki murid', 'Daftar murid dikelola Admin di menu Data Siswa.')}</div>`;
+  if (Dt) Object.assign(ctx, Dt);
+  S._cr = ctx;
+  return tab === 'catatan' ? crCatatanHTML(ctx) : crCetakHTML(ctx);
+}
+
 /* ============================ ANALISIS SOAL ============================ */
 /* Bagian soal: Pilihan Ganda (kunci + skor per soal), Isian & Uraian (skor maksimal per soal, dinilai guru) */
 const LET = 'ABCDE';
@@ -2689,11 +2710,11 @@ async function anData() {
   const sis = D.siswa.filter(s => s.kelas_id === kelas && s.aktif !== false).sort(byNama);
   if (!kelas || !mapel) return { list: [], rec: null, jwMap: new Map(), sis };
   const f = [['kelas_id', 'eq', kelas], ['mapel_id', 'eq', mapel]]; if (ta) f.push(['tahun_ajaran_id', 'eq', ta.id]);
-  const list = await dbList('analisis_soal', { f, order: [['tanggal', false], ['created_at', false]] }); S._anList = list;
+  const [list, [rsK]] = await Promise.all([dbList('analisis_soal', { f, order: [['tanggal', false], ['created_at', false]] }), dbList('rapor_setting', { f })]); S._anList = list;
+  S._anKktp = rsK ? rpCfg(rsK).kktp : kkmOf();
   if (!list.some(x => x.id === S.an.id)) S.an.id = list[0]?.id || '';
   const rec = list.find(x => x.id === S.an.id) || null;
   const jw = rec ? await dbList('analisis_jawaban', { f: [['analisis_id', 'eq', rec.id]] }) : [];
-  const rsK = (await dbList('rapor_setting', { f }))[0]; S._anKktp = rsK ? rpCfg(rsK).kktp : kkmOf();
   const n = rec ? anN(rec) : { is: 0, ur: 0 };
   return { list, rec, jwMap: new Map(jw.map(x => [x.siswa_id, { j: String(x.jawaban || '').toUpperCase(), si: anNorm(x.skor_isian, n.is), su: anNorm(x.skor_uraian, n.ur) }])), sis };
 }
@@ -3149,13 +3170,13 @@ PAGES.pengaturan = {
 /* ================================= MULAI ================================= */
 (async function init() {
   try { document.body.style.overflow = 'hidden'; } catch (e) { /* abaikan */ }
-  setupPWA();
+  setupPWA(); await sbReady;
   if (sbError) { root.innerHTML = `<div class="login"><div class="lcard"><h2>Tidak dapat memuat Supabase</h2><p class="sub">${esc(sbError.message || sbError)}</p><p class="sub">Periksa koneksi internet lalu muat ulang halaman.</p></div></div>`; return; }
   if (!IS_PREVIEW && (SUPABASE_URL.startsWith('URL_') || SUPABASE_ANON_KEY.startsWith('ANON_'))) {
     root.innerHTML = `<div class="login"><div class="lcard"><h2>Supabase belum dikonfigurasi</h2><p class="sub">Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian atas skrip, atau kembalikan IS_PREVIEW = true.</p></div></div>`; return;
   }
-  await autoSetupDatabase();
-  if (await bootAuth()) await enterApp(); else renderLogin();
+  const [, masuk] = await Promise.all([autoSetupDatabase(), bootAuth()]);
+  if (masuk) await enterApp(); else renderLogin();
 })();
 </script>
 </body>
