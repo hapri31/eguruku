@@ -483,6 +483,19 @@
   .m-h .iconbtn{box-shadow:none;background:transparent}
   .dot{background:#F27E9B;width:10px;height:10px}
   .avatar-btn{width:44px;height:44px;background:linear-gradient(145deg,#FFC2A8,#F2896B);box-shadow:0 10px 18px -8px rgba(242,125,98,.7),inset 0 2px 1px rgba(255,255,255,.5)}
+  /* Foto profil guru: tombol akun, popover, kartu sapaan, Pengaturan */
+  .avatar-btn.has-foto{padding:0;background:#fff;border:3px solid #fff;overflow:hidden;box-shadow:0 10px 20px -8px rgba(122,98,214,.55)}
+  .avatar-btn img,.avatar.foto img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+  .avatar.foto{padding:0;overflow:hidden;background:#fff;box-shadow:0 6px 14px -6px rgba(90,70,140,.45)}
+  .pop-me{display:flex;gap:12px;align-items:center;padding:8px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}.pop-me h4{padding:0 0 4px}
+  label.pop-i{cursor:pointer}
+  .foto-row{display:flex;gap:16px;align-items:center}.foto-row>.avatar{border:4px solid #fff;box-shadow:var(--clay-sm)}
+  .foto-pick{display:inline-flex;align-items:center;gap:10px;text-align:left;color:var(--ink);font-weight:700;border-radius:999px;padding:2px 10px 2px 2px}.foto-pick:hover{background:#F4EFFD}
+  .db-hero .art.foto{left:6%;top:50%;bottom:auto;width:min(34%,164px);aspect-ratio:1;transform:translateY(-50%);filter:none}
+  .db-hero .art.foto::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.8),rgba(255,255,255,.2));box-shadow:0 18px 30px -14px rgba(200,100,70,.55),inset 0 2px 1px #fff}
+  .db-hero .art.foto img{position:relative;width:100%;height:100%;object-fit:cover;border-radius:50%;border:4px solid #fff;display:block}
+  .db-cam{position:absolute;right:2%;bottom:4%;z-index:2;width:38px;height:38px;border-radius:50%;background:#fff;color:#7A62D6;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 16px -6px rgba(120,80,160,.5),inset 0 -2px 0 rgba(122,98,214,.14);transition:transform .15s}
+  .db-cam:hover{transform:translateY(-2px) scale(1.06)}.db-hero .art:not(.foto) .db-cam{right:6%;bottom:10%}
   /* Tombol, tab, lencana */
   .btn{box-shadow:var(--clay-sm)}
   .btn.pri{background:var(--pri);box-shadow:var(--pri-sh)}
@@ -571,7 +584,7 @@
   @media (max-width:860px){
     .db-head h1{font-size:26px}
     .db-top{grid-template-columns:1fr;gap:14px}
-    .db-hero{padding:22px 18px 22px 44%;min-height:170px}.db-hero .art{width:38%;left:3%}.db-hero h2{font-size:21px}.db-hero p{font-size:13px}
+    .db-hero{padding:22px 18px 22px 44%;min-height:170px}.db-hero .art{width:38%;left:3%}.db-hero .art.foto{width:34%;left:5%}.db-cam{width:32px;height:32px}.db-hero h2{font-size:21px}.db-hero p{font-size:13px}
     .db-stat{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:14px;padding:16px 18px;border-radius:24px}
     .db-stat .clay{grid-row:1/5;margin:0;align-self:center;width:52px;height:52px}.db-stat>:not(.clay){grid-column:2}
     .db-stat .lbl{font-size:13px}.db-stat .num{font-size:28px;margin-top:2px}.db-stat .db-tr{margin-top:4px;font-size:12px}
@@ -737,6 +750,7 @@ const IC = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   chevR: '<path d="m9 18 6-6-6-6"/>', chevL: '<path d="m15 18-6-6 6-6"/>', chevU: '<path d="m18 15-6-6-6 6"/>', chevD: '<path d="m6 9 6 6 6-6"/>',
   dl: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+  cam: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.2"/>',
   ul: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
   print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
   trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
@@ -857,7 +871,7 @@ function pvScope(t, rows, wr = false) {
     case 'penugasan': return rows.filter(r => r.guru_id === me || gk(r.kelas_id));
     case 'rapor_catatan': return rows.filter(r => { const x = SI.find(y => y.id === r.siswa_id); return !!x && gk(x.kelas_id); });
     case 'kokurikuler': return rows.filter(r => gk(r.kelas_id));
-    case 'berkas_sekolah': return rows.filter(r => !/^ttd_guru_/.test(r.kunci) || r.kunci === 'ttd_guru_' + me);
+    case 'berkas_sekolah': return rows.filter(r => ['logo_pemda', 'logo_kementerian', 'ttd_kepsek', 'stempel', 'ttd_guru_' + me, 'foto_guru_' + me].includes(r.kunci));
     case 'kokurikuler_nilai': return rows.filter(r => { const g = (MEM.kokurikuler || []).find(x => x.id === r.kokurikuler_id); return !!g && gk(g.kelas_id) && SI.some(x => x.id === r.siswa_id && x.kelas_id === g.kelas_id); });
     case 'analisis_jawaban': return rows.filter(r => { const a = (MEM.analisis_soal || []).find(x => x.id === r.analisis_id); return !!a && (punya(a.mapel_id, a.kelas_id) || (rd && gk(a.kelas_id))) && SI.some(x => x.id === r.siswa_id && x.kelas_id === a.kelas_id); });
     case 'rapor_nilai': return rows.filter(r => { const a = (MEM.rapor_setting || []).find(x => x.id === r.rapor_id); return !!a && (punya(a.mapel_id, a.kelas_id) || (rd && gk(a.kelas_id))) && SI.some(x => x.id === r.siswa_id && x.kelas_id === a.kelas_id); });
@@ -874,8 +888,8 @@ function pvCols(t, obj) { if (t === 'siswa' && S.role === 'guru' && Object.keys(
 function pvWriteOK(t, row) {
   if (!S.role) return;
   if (S.role === 'admin') { if (INPUT_T.includes(t)) throw new Error('permission denied for table ' + t); return; }
-  if (t === 'berkas_sekolah') {   // guru hanya tanda tangannya sendiri
-    if (row && row.kunci !== 'ttd_guru_' + (S.user && S.user.id)) throw new Error('new row violates row-level security policy for table "berkas_sekolah"');
+  if (t === 'berkas_sekolah') {   // guru hanya tanda tangan & foto profilnya sendiri
+    if (row && !['ttd_guru_' + (S.user && S.user.id), 'foto_guru_' + (S.user && S.user.id)].includes(row.kunci)) throw new Error('new row violates row-level security policy for table "berkas_sekolah"');
     return;
   }
   if (t === 'siswa') {
@@ -973,7 +987,12 @@ async function dbUpsert(t, rows, conflict) {
 }
 async function dbDelete(t, filters) {
   qcClear();   // hapus bisa berantai (ON DELETE CASCADE) ke tabel lain
-  if (IS_PREVIEW) { pvWriteOK(t, null); pvScope(t, (MEM[t] || []).filter(r => match(r, filters))).forEach(r => memDelete(t, r.id)); return; }
+  if (IS_PREVIEW) {
+    pvWriteOK(t, null); const rs = pvScope(t, (MEM[t] || []).filter(r => match(r, filters)));
+    if (t === 'berkas_sekolah') rs.forEach(r => pvWriteOK(t, r));
+    rs.forEach(r => { memDelete(t, r.id); if (t === 'pengguna') MEM.berkas_sekolah = (MEM.berkas_sekolah || []).filter(b => b.kunci !== 'ttd_guru_' + r.id && b.kunci !== 'foto_guru_' + r.id); });
+    return;
+  }
   let q = sb.from(t).delete();
   for (const [c, op, v] of filters) q = q[op](c, v);
   const { error } = await q; qcClear(); if (error) throw error;
@@ -1216,7 +1235,9 @@ function openPop(html) { closePop(); const p = document.createElement('div'); p.
 function closeSheet() { const s = $('#sheet'); if (s) s.remove(); }
 ACT.avatar = () => {
   if ($('#pop')) { closePop(); return; }
-  openPop(`<h4>${esc(S.user.nama || S.user.email || 'Pengguna')}</h4><div style="padding:0 10px 8px"><span class="badge ${S.role === 'admin' ? 'b-vio' : 'b-ok'}">${S.role === 'admin' ? 'Admin' : 'Guru'}</span></div>
+  const nm = S.user.nama || S.user.email || 'Pengguna', fk = fotoKey();
+  openPop(`<div class="pop-me">${fotoAv(nm, S.foto, 48)}<div style="min-width:0"><h4>${esc(nm)}</h4><span class="badge ${S.role === 'admin' ? 'b-vio' : 'b-ok'}">${S.role === 'admin' ? 'Admin' : 'Guru'}</span></div></div>
+  ${bisaUnggah(fk) ? `<label class="pop-i">${bub('cam', 'g-pink', 34)} ${S.foto ? 'Ganti foto profil' : 'Pasang foto profil'}<input type="file" accept="${FOTO_ACC}" data-ch="fotoUp" data-k="${fk}" hidden></label>` : ''}
   <button class="pop-i" data-go="pengaturan" data-tab="akun">${bub('user', 'g-blue', 34)} Akun saya</button>
   <button class="pop-i" data-act="logout">${bub('out', 'g-coral', 34)} Keluar</button>`);
 };
@@ -1346,13 +1367,13 @@ ACT.logout = async () => {
   try { if (!IS_PREVIEW && sb && S.role === 'admin') await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* abaikan */ }
   try { if (S.role === 'guru') await dbRpc('logout_guru', {}); } catch (e) { /* abaikan */ }
   try { localStorage.removeItem('ag_sess'); } catch (e) { /* abaikan */ }
-  GURU_TOKEN = null; S.user = null; S.role = null; S.route = 'dashboard'; S.notif = []; qcClear();
+  GURU_TOKEN = null; S.user = null; S.role = null; S.route = 'dashboard'; S.notif = []; S.foto = undefined; S._fotoP = null; qcClear();
   Object.assign(S, { sf: { kelas: '', bim: '', q: '', page: 1, sel: new Set() }, jf: { kelas: '', hari: 1 }, jr: {}, ab: { tab: 'input' }, nl: { tab: 'atur', im: 'nilai' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' }, bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { sid: '', tgl: '', kertas: '' }, pl: { hal: ['sampul', 'sekolah', 'identitas', 'keluar', 'masuk'] }, kk: { tab: 'kegiatan', kelas: '', keg: '' }, dashDate: null, dashSel: null });
   D.kelas = []; D.siswa = []; D.mapel = []; D.jadwal = []; D.penugasan = []; D.pgKelas = []; D.guru = [];
   closePop(); renderLogin();
 };
 async function enterApp() {
-  root.innerHTML = `<div class="boot"><span class="boot-logo">//</span><b>GuruKu.</b><span class="spin"></span></div>`; qcClear();
+  root.innerHTML = `<div class="boot"><span class="boot-logo">//</span><b>GuruKu.</b><span class="spin"></span></div>`; qcClear(); S.foto = undefined; S._fotoP = null;
   try { await reload('sekolah', 'tahun_ajaran', 'kelas', 'siswa', 'mapel', 'jam_pelajaran', 'jadwal', 'penugasan', 'guru'); } catch (e) { toastErr(e); }
   if (isAdmin()) { try { await syncGK(); } catch (e) { console.warn('syncGK:', e); } }
   if (!navFor().some(n => n.id === S.route)) S.route = 'dashboard';
@@ -1373,12 +1394,13 @@ function renderShell() {
     <header class="top">
       <div class="mbrand"><span class="logo">${ART.logo}</span>GuruKu.</div>
       <label class="search">${ic('search', 18)}<input id="gsearch" data-in="gsearch" placeholder="Cari siswa (nama / NIS)\u2026" autocomplete="off"></label>
-      <div class="top-r"><button class="iconbtn" data-act="bell" data-pop aria-label="Pengingat">${ic('bell', 20)}<i class="dot" id="bdot"></i></button><button class="avatar-btn" data-act="avatar" data-pop aria-label="Akun">${esc(ini(S.user.nama || S.user.email))}</button></div>
+      <div class="top-r"><button class="iconbtn" data-act="bell" data-pop aria-label="Pengingat">${ic('bell', 20)}<i class="dot" id="bdot"></i></button><button class="avatar-btn${S.foto ? ' has-foto' : ''}" data-act="avatar" data-pop aria-label="Akun">${avBtnIsi()}</button></div>
     </header>
     <main class="content" id="content"><div class="view" id="view"></div></main>
   </div>
   <nav class="bnav">${bn}</nav>
 </div><div id="toasts"></div>`;
+  fotoMuat();   // foto profil dimuat di latar belakang lalu dipasang ke tombol akun
   const gs = $('#gsearch');
   gs.addEventListener('keydown', e => { if (e.key === 'Enter') { S.sf.q = gs.value.trim(); S.sf.page = 1; gs.value = ''; gs.blur(); go('siswa'); } });
 }
@@ -1507,10 +1529,10 @@ PAGES.dashboard = {
     const t = today(), sel = S.dashDate || t, hi = hariIdx(sel), mStart = t.slice(0, 8) + '01', now = new Date(), d0 = pd(t), adm = isAdmin();
     const lm = new Date(d0.getFullYear(), d0.getMonth() - 1, 1), lmEnd = dstr(new Date(lm.getFullYear(), lm.getMonth(), Math.min(d0.getDate(), new Date(d0.getFullYear(), d0.getMonth(), 0).getDate())));
     const wk = Number(S.dashWk) || 0, w0 = addDays(sel, 1 - hi + 7 * wk), w1 = addDays(w0, 6);
-    const [jur, abs, jm, jmLalu, har, jw] = await Promise.all([
+    const [jur, abs, jm, jmLalu, har, jw, foto] = await Promise.all([
       dbList('jurnal', { f: [['tanggal', 'eq', sel]] }), dbList('absensi', { f: [['tanggal', 'eq', sel]] }),
       dbCount('jurnal', [['tanggal', 'gte', mStart], ['tanggal', 'lte', t]]), dbCount('jurnal', [['tanggal', 'gte', dstr(lm)], ['tanggal', 'lte', lmEnd]]),
-      dbList('absensi_harian', { f: [['tanggal', 'eq', sel]] }), dbList('jurnal', { f: [['tanggal', 'gte', w0], ['tanggal', 'lte', w1]] })
+      dbList('absensi_harian', { f: [['tanggal', 'eq', sel]] }), dbList('jurnal', { f: [['tanggal', 'gte', w0], ['tanggal', 'lte', w1]] }), fotoMuat()
     ]);
     const ses = sessionsOf(hi, jur, abs, har); S._ses = ses;
     const aktif = D.siswa.filter(s => s.aktif !== false), hx = har.length ? har : abs, hN = hx.filter(a => a.status === 'H' || a.status === 'D').length;
@@ -1537,7 +1559,7 @@ PAGES.dashboard = {
     const emptyTl = hi === 7 ? empty('cal', 'Hari Minggu', 'Libur — tidak ada jadwal mengajar.') : empty('cal', 'Tidak ada jadwal', adm ? 'Belum ada jadwal mengajar pada hari ini.' : 'Belum ada jadwal mengajar Anda pada hari ini. Jadwal diatur oleh Admin.');
     return `<div class="db-head"><h1>Dashboard 👋</h1><p>Selamat datang kembali, ${esc(nama)}! 💜</p></div>
     <div class="db-top">
-      <div class="db-hero"><div class="art">${ART.sun}</div><h2>Selamat ${salam[0]}! ${salam[1]}</h2><p>Mari jadikan hari ini luar biasa! 💜</p><span class="chip">${esc(HARI[hariIdx(t)])}, ${d0.getDate()} ${BLN[d0.getMonth()]} ${d0.getFullYear()}</span></div>
+      <div class="db-hero"><div class="art${foto ? ' foto' : ''}">${foto ? `<img src="${foto}" alt="Foto ${esc(nama)}">` : ART.sun}${bisaUnggah(fotoKey()) ? `<label class="db-cam" title="${foto ? 'Ganti foto profil' : 'Pasang foto profil'}">${ic('cam', 17)}<input type="file" accept="${FOTO_ACC}" data-ch="fotoUp" data-k="${fotoKey()}" aria-label="${foto ? 'Ganti foto profil' : 'Pasang foto profil'}" hidden></label>` : ''}</div><h2>Selamat ${salam[0]}! ${salam[1]}</h2><p>Mari jadikan hari ini luar biasa! 💜</p><span class="chip">${esc(HARI[hariIdx(t)])}, ${d0.getDate()} ${BLN[d0.getMonth()]} ${d0.getFullYear()}</span></div>
       <div class="db-stat t-lav"><span class="lbl">${adm ? 'Total Kelas' : 'Kelas Diampu'}</span><span class="clay g-vio">${ic('school', 26)}</span><span class="num">${kelasScope().length}</span><div class="db-tr db-nt" style="color:#7A62D6">${aktif.length} siswa aktif</div><div class="sub">${adm ? 'di semua kelas' : 'di kelas yang Anda ampu'}</div></div>
       <div class="db-stat t-peach"><span class="lbl">Jurnal Bulan Ini</span><span class="clay g-coral">${ic('check', 26)}</span><span class="num">${jm}</span>${trH}</div>
       <div class="db-stat t-mint"><span class="lbl">Kehadiran ${sel === t ? 'Hari Ini' : esc(fmtD(sel))}</span><span class="clay g-mint">${ic('users', 26)}</span><span class="num">${hP}</span>${hx.length ? `<div class="db-tr">${hN} dari ${hx.length} siswa</div><div class="sub">hadir tercatat</div>` : '<div class="db-tr db-nt">Belum ada absensi</div><div class="sub">pada tanggal ini</div>'}</div>
@@ -3959,7 +3981,7 @@ FORM.profil = async f => {
 const LOGO_SLOT = [['logo_pemda', 'Logo atas', 'Logo pemerintah daerah (kabupaten/kota)'], ['logo_kementerian', 'Logo bawah', 'Logo kementerian, mis. Tut Wuri Handayani'],
   ['ttd_kepsek', 'Tanda tangan Kepala Sekolah', 'Scan tanda tangan (tinta gelap di kertas putih / PNG transparan). Dicetak bila dipilih di Pengaturan Hasil Cetak.'],
   ['stempel', 'Stempel sekolah (opsional)', 'Dicetak bersama tanda tangan Kepala Sekolah.']];
-const bisaUnggah = k => S.role === 'admin' ? !/^ttd_guru_/.test(k) : !!ME() && k === 'ttd_guru_' + ME();
+const bisaUnggah = k => S.role === 'admin' ? !/^ttd_guru_/.test(k) : !!ME() && (k === 'ttd_guru_' + ME() || k === 'foto_guru_' + ME());
 /* Kartu unggah gambar rapor: Admin (logo, tanda tangan kepala sekolah, stempel) atau guru (tanda tangannya sendiri) */
 async function profilLogoHTML(slots = LOGO_SLOT, judul = 'Logo, Tanda Tangan & Stempel Rapor', ket = 'Logo dicetak di halaman Sampul (Pelengkap Rapor); tanda tangan & stempel dicetak bila dipilih di <b>Pengaturan Hasil Cetak</b> (Cetak Rapor / Pelengkap Rapor). Gambar yang belum diunggah tercetak kosong.') {
   const adm = slots.some(([k]) => bisaUnggah(k)); let lg = {}, err = false;
@@ -3988,6 +4010,66 @@ CH.logoUp = async el => {
 ACT.logoDel = async el => {
   if (!bisaUnggah(el.dataset.k) || !await confirmBox('Hapus gambar ini dari rapor?')) return;
   try { await dbDelete('berkas_sekolah', [['kunci', 'eq', el.dataset.k]]); toast('Gambar dihapus'); renderView(true); } catch (e) { toastErr(e); }
+};
+/* ---- Foto profil: berkas_sekolah kunci foto_guru_<id guru> (guru) / foto_admin (Admin).
+   Dipotong persegi & diperkecil (320 px, JPEG ~30 KB) supaya ringan; tampil di kartu sapaan Dashboard dan tombol akun. ---- */
+const FOTO_ACC = 'image/png,image/jpeg,image/webp';
+const fotoKey = () => S.role === 'admin' ? 'foto_admin' : 'foto_guru_' + (S.user && S.user.id);
+const fotoAv = (n, src, sz = 34) => src ? `<span class="avatar foto" style="width:${sz}px;height:${sz}px"><img src="${src}" alt=""></span>`
+  : `<span class="avatar ${AVC[hashN(n || '') % 5]}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .34)}px">${esc(ini(n || ''))}</span>`;
+const avBtnIsi = () => S.foto ? `<img src="${S.foto}" alt="Foto profil">` : esc(ini(S.user.nama || S.user.email));
+function fotoMuat() {
+  if (!S.user) return Promise.resolve('');
+  if (!S._fotoP) {
+    const k = fotoKey();
+    S._fotoP = berkasLoad([k]).then(m => m[k] || '', e => { console.warn('foto profil:', e); return ''; }).then(f => { if (S.user && fotoKey() === k) { S.foto = f; fotoApply(); } return f; });
+  }
+  return S._fotoP;
+}
+function fotoApply() {
+  const b = $('.avatar-btn'); if (!b || !S.user) return;
+  b.classList.toggle('has-foto', !!S.foto); b.innerHTML = avBtnIsi();
+}
+function fotoKecil(file, sz = 320) {
+  return new Promise((res, rej) => {
+    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) { rej(new Error('Foto harus berupa gambar JPG, PNG, atau WEBP')); return; }
+    if (file.size > 15e6) { rej(new Error('Ukuran foto terlalu besar (maksimal 15 MB)')); return; }
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h), n = Math.min(sz, s), c = document.createElement('canvas');
+      // potong persegi di tengah; foto potret diambil agak ke atas agar wajah tidak terpotong
+      const sx = (w - s) / 2, sy = h > w ? (h - s) * 0.3 : (h - s) / 2;
+      c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, n, n); g.imageSmoothingQuality = 'high';
+      g.drawImage(im, sx, sy, s, s, 0, 0, n, n); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.86));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Foto tidak dapat dibaca')); };
+    im.src = url;
+  });
+}
+const fotoErr = e => /kunci_check|row-level security/i.test(String((e && e.message) || e)) ? new Error('Foto belum bisa disimpan. Jalankan ulang file SQL terbaru (guruku-supabase.sql) di Supabase, lalu coba lagi.') : e;
+function fotoSet(k, data) { if (k === fotoKey()) { S.foto = data; S._fotoP = Promise.resolve(data); fotoApply(); } if (S._fotoG) S._fotoG[k] = data; }
+function fotoCardHTML(k, nama, src, ket) {
+  return `<div class="foto-row">${fotoAv(nama, src, 92)}<div style="min-width:0"><b style="color:var(--ink)">Foto Profil</b><p class="muted" style="font-size:12.5px;margin-top:2px">${ket}</p>${bisaUnggah(k) ? `<div class="toolbar" style="margin:10px 0 0"><label class="btn sm pri">${ic('cam', 15)} ${src ? 'Ganti foto' : 'Unggah foto'}<input type="file" accept="${FOTO_ACC}" data-ch="fotoUp" data-k="${k}" hidden></label>${src ? `<button class="btn sm ghost" data-act="fotoDel" data-k="${k}">${ic('trash', 15)} Hapus</button>` : ''}</div>` : ''}</div></div>`;
+}
+CH.fotoUp = async el => {
+  const file = el.files && el.files[0], k = el.dataset.k; if (!file || !bisaUnggah(k)) return;
+  const inModal = !!el.closest('#modal'); closePop();
+  try {
+    const data = await fotoKecil(file);
+    try { await dbUpsert('berkas_sekolah', [{ kunci: k, data, updated_at: new Date().toISOString() }], 'kunci'); } catch (e) { throw fotoErr(e); }
+    fotoSet(k, data); toast('Foto profil tersimpan'); if (inModal) closeModal(); renderView(true);
+  } catch (e) { toastErr(e); }
+  el.value = '';
+};
+ACT.fotoDel = async el => {
+  const k = el.dataset.k, inModal = !!el.closest('#modal'); if (!bisaUnggah(k) || !await confirmBox('Hapus foto profil ini?')) return;
+  try { await dbDelete('berkas_sekolah', [['kunci', 'eq', k]]); fotoSet(k, ''); toast('Foto profil dihapus'); if (inModal) closeModal(); renderView(true); } catch (e) { toastErr(e); }
+};
+// Admin: atur foto profil tiap akun guru (Pengaturan → Akun Guru, klik foto/nama guru)
+ACT.fotoGuru = el => {
+  if (!isAdmin()) return; const p = (S._peng || []).find(x => x.id === el.dataset.id); if (!p) return;
+  const k = 'foto_guru_' + p.id, nm = p.nama || p.username;
+  openModal('Foto Profil Guru', `<p style="margin:-4px 0 14px;color:var(--ink);font-weight:700">${esc(nm)}</p>${fotoCardHTML(k, nm, (S._fotoG || {})[k], 'Tampil di kartu sapaan Dashboard dan tombol akun guru ini. Guru juga dapat menggantinya sendiri di <b>Pengaturan → Akun Saya</b>.')}`);
 };
 const roForm = (name, fields, vals, submit) => `<form data-form="${name}" ${S.role !== 'admin' ? 'data-ro="1"' : ''}><div class="frm">${fields.map(f => fieldHTML(f, vals[f.k])).join('')}</div>${S.role === 'admin' ? `<div class="m-f" style="padding:16px 0 0"><span class="sp"></span><button class="btn pri" type="submit">${submit}</button></div>` : `<div class="note">Bagian ini hanya dapat diubah oleh <b>Admin</b>.</div>`}</form>`;
 EDIT.ta = id => {
@@ -4093,9 +4175,11 @@ PAGES.pengaturan = {
     else if (t === 'akun') {
       if (adm) {
         await reload('guru'); S._peng = D.guru;
-        body = `<div class="card"><div class="toolbar"><button class="btn pri" data-act="edit" data-t="pengguna">${ic('plus', 16)} Tambah Akun Guru</button></div>${S._peng.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Username</th><th>Nama</th><th>NIP</th><th class="c">Pengampu</th><th>Status</th><th></th></tr></thead><tbody>${S._peng.map(p => { const ps = D.penugasan.filter(x => x.guru_id === p.id); return `<tr><td><b>${esc(p.username)}</b></td><td>${esc(p.nama || '-')}</td><td class="muted">${esc(p.nip || '-')}</td><td class="c"><span class="badge b-vio">${new Set(ps.map(x => x.mapel_id)).size} mapel \u2022 ${ps.length} kelas</span></td><td><button class="badge ${p.aktif === false ? 'b-bad' : 'b-ok'}" data-act="pengAktif" data-id="${p.id}">${p.aktif === false ? 'Nonaktif' : 'Aktif'}</button></td><td class="r"><button class="ib" data-act="edit" data-t="pengguna" data-id="${p.id}">${ic('edit', 16)}</button><button class="ib bad" data-act="del" data-t="pengguna" data-id="${p.id}" data-rl="guru,penugasan,siswa" data-msg="Hapus akun ${esc(p.username)}? Penugasan mapel guru ini ikut dihapus (jurnal, absensi, nilai tetap tersimpan).">${ic('trash', 16)}</button></td></tr>`; }).join('')}</tbody></table></div>` : empty('user', 'Belum ada akun guru', 'Tambahkan akun guru, lalu tetapkan mapel & kelasnya di menu Mapel & TP.')}
+        const [fa, fg] = await Promise.all([fotoMuat(), berkasLoad(S._peng.map(p => 'foto_guru_' + p.id)).catch(e => { console.warn('foto guru:', e); return {}; })]); S._fotoG = fg;
+        body = `<div class="card" style="max-width:620px;margin-bottom:14px">${fotoCardHTML('foto_admin', 'Admin', fa, 'Foto akun Admin: tampil di kartu sapaan Dashboard dan tombol akun (pojok kanan atas). Foto tiap guru diatur dengan mengeklik foto / nama guru di tabel di bawah.')}</div>
+        <div class="card"><div class="toolbar"><button class="btn pri" data-act="edit" data-t="pengguna">${ic('plus', 16)} Tambah Akun Guru</button></div>${S._peng.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Username</th><th>Nama</th><th>NIP</th><th class="c">Pengampu</th><th>Status</th><th></th></tr></thead><tbody>${S._peng.map(p => { const ps = D.penugasan.filter(x => x.guru_id === p.id); return `<tr><td><b>${esc(p.username)}</b></td><td><button class="foto-pick" data-act="fotoGuru" data-id="${p.id}" title="Atur foto profil ${esc(p.nama || p.username)}">${fotoAv(p.nama || p.username, fg['foto_guru_' + p.id], 34)}<span>${esc(p.nama || '-')}</span></button></td><td class="muted">${esc(p.nip || '-')}</td><td class="c"><span class="badge b-vio">${new Set(ps.map(x => x.mapel_id)).size} mapel \u2022 ${ps.length} kelas</span></td><td><button class="badge ${p.aktif === false ? 'b-bad' : 'b-ok'}" data-act="pengAktif" data-id="${p.id}">${p.aktif === false ? 'Nonaktif' : 'Aktif'}</button></td><td class="r"><button class="ib" data-act="edit" data-t="pengguna" data-id="${p.id}">${ic('edit', 16)}</button><button class="ib bad" data-act="del" data-t="pengguna" data-id="${p.id}" data-rl="guru,penugasan,siswa" data-msg="Hapus akun ${esc(p.username)}? Penugasan mapel guru ini ikut dihapus (jurnal, absensi, nilai tetap tersimpan).">${ic('trash', 16)}</button></td></tr>`; }).join('')}</tbody></table></div>` : empty('user', 'Belum ada akun guru', 'Tambahkan akun guru, lalu tetapkan mapel & kelasnya di menu Mapel & TP.')}
         <div class="note">Anda masuk sebagai <b>Admin</b> (${esc(S.user.email || '')}). Password admin dikelola di Supabase \u2192 Authentication \u2192 Users. Mapel & kelas tiap guru diatur di menu <b>Mapel & TP</b>.</div></div>`;
-      } else body = `<div class="card" style="max-width:460px;margin-bottom:14px"><h3 style="color:var(--ink);margin-bottom:10px">Profil Saya</h3><div class="irow" style="margin-bottom:8px">${bub('user', 'g-vio')}<div><small>Nama</small><b>${esc(S.user.nama || '-')}</b></div></div><div class="irow" style="margin-bottom:8px">${bub('file', 'g-blue')}<div><small>Username \u2022 NIP</small><b>${esc(S.user.username || '-')} \u2022 ${esc(S.user.nip || '-')}</b></div></div><p class="muted">Nama dan NIP ini tampil pada tanda tangan laporan cetak. Perubahan data diminta ke Admin.</p></div>
+      } else body = `<div class="card" style="max-width:520px;margin-bottom:14px"><h3 style="color:var(--ink);margin-bottom:12px">Profil Saya</h3><div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)">${fotoCardHTML(fotoKey(), S.user.nama || S.user.username, await fotoMuat(), 'Tampil di kartu sapaan Dashboard dan tombol akun (pojok kanan atas). Foto otomatis dipotong persegi dan diperkecil.')}</div><div class="irow" style="margin-bottom:8px">${bub('user', 'g-vio')}<div><small>Nama</small><b>${esc(S.user.nama || '-')}</b></div></div><div class="irow" style="margin-bottom:8px">${bub('file', 'g-blue')}<div><small>Username \u2022 NIP</small><b>${esc(S.user.username || '-')} \u2022 ${esc(S.user.nip || '-')}</b></div></div><p class="muted">Nama dan NIP ini tampil pada tanda tangan laporan cetak. Perubahan data diminta ke Admin.</p></div>
       ${isWali() ? `<div style="max-width:620px;margin-bottom:14px">${await profilLogoHTML([['ttd_guru_' + ME(), 'Tanda tangan saya', 'Scan tanda tangan (tinta gelap di kertas putih / PNG transparan).']], 'Tanda Tangan Wali Kelas', 'Dicetak di rapor bila <b>Isi Tanda Tangan</b> di Pengaturan Hasil Cetak memuat Wali Kelas. Hanya Anda dan Admin yang dapat melihatnya.')}</div>` : ''}
       <div class="card" style="max-width:460px"><h3 style="color:var(--ink);margin-bottom:12px">Ganti Password</h3><form data-form="gantiPw" style="display:flex;flex-direction:column;gap:12px"><div class="fld"><label>Password lama</label><input name="lama" type="password" required autocomplete="current-password"></div><div class="fld"><label>Password baru</label><input name="baru" type="password" required minlength="6" autocomplete="new-password"></div><div class="fld"><label>Ulangi password baru</label><input name="ulang" type="password" required autocomplete="new-password"></div><button class="btn pri" type="submit">Simpan Password</button></form></div>`;
     } else body = `<div class="card" style="max-width:560px"><h3 style="color:var(--ink);margin-bottom:6px">Cadangan Data</h3><p style="margin-bottom:14px">Unduh ${adm ? 'seluruh data' : 'data Anda'} (kelas, siswa, jadwal, jurnal, absensi, nilai, rapor, analisis soal, bimbingan) sebagai file JSON.</p><button class="btn pri" data-act="backup">${ic('dl', 16)} Unduh Cadangan</button>
