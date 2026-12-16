@@ -257,6 +257,9 @@
 
   /* ===== Absensi / Nilai ===== */
   .seg{display:inline-flex;gap:5px}
+  .ct-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.ct-h h3{color:var(--ink);font-size:15px}
+  .ct-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.ct-g .fld label{font-size:12px}.ct-g .fld.w2{grid-column:span 2}.ct-g input[type=number]{text-align:center}
+  .ct-miss{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff5e3;color:#a06a12;font-size:12.5px;font-weight:600}
   .kk-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
   .kk-card{border:1px solid var(--line);border-radius:20px;padding:16px;background:#fff}.kk-ch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.kk-ch h3{color:var(--ink);font-size:16px;margin-bottom:2px}
   .kk-dims{display:grid;gap:8px;margin-top:12px;font-size:12.5px;color:var(--ink)}.kk-dims b{display:block;color:var(--vio2);font-size:11.5px;letter-spacing:.02em}
@@ -715,6 +718,7 @@ function pvScope(t, rows, wr = false) {
     case 'penugasan': return rows.filter(r => r.guru_id === me || gk(r.kelas_id));
     case 'rapor_catatan': return rows.filter(r => { const x = SI.find(y => y.id === r.siswa_id); return !!x && gk(x.kelas_id); });
     case 'kokurikuler': return rows.filter(r => gk(r.kelas_id));
+    case 'berkas_sekolah': return rows.filter(r => !/^ttd_guru_/.test(r.kunci) || r.kunci === 'ttd_guru_' + me);
     case 'kokurikuler_nilai': return rows.filter(r => { const g = (MEM.kokurikuler || []).find(x => x.id === r.kokurikuler_id); return !!g && gk(g.kelas_id) && SI.some(x => x.id === r.siswa_id && x.kelas_id === g.kelas_id); });
     case 'analisis_jawaban': return rows.filter(r => { const a = (MEM.analisis_soal || []).find(x => x.id === r.analisis_id); return !!a && (punya(a.mapel_id, a.kelas_id) || (rd && gk(a.kelas_id))) && SI.some(x => x.id === r.siswa_id && x.kelas_id === a.kelas_id); });
     case 'rapor_nilai': return rows.filter(r => { const a = (MEM.rapor_setting || []).find(x => x.id === r.rapor_id); return !!a && (punya(a.mapel_id, a.kelas_id) || (rd && gk(a.kelas_id))) && SI.some(x => x.id === r.siswa_id && x.kelas_id === a.kelas_id); });
@@ -731,6 +735,10 @@ function pvCols(t, obj) { if (t === 'siswa' && S.role === 'guru' && Object.keys(
 function pvWriteOK(t, row) {
   if (!S.role) return;
   if (S.role === 'admin') { if (INPUT_T.includes(t)) throw new Error('permission denied for table ' + t); return; }
+  if (t === 'berkas_sekolah') {   // guru hanya tanda tangannya sendiri
+    if (row && row.kunci !== 'ttd_guru_' + (S.user && S.user.id)) throw new Error('new row violates row-level security policy for table "berkas_sekolah"');
+    return;
+  }
   if (t === 'siswa') {
     if (!row) throw new Error('permission denied for table siswa');
     if (!pvGK(row.kelas_id)) throw new Error('new row violates row-level security policy for table "siswa"');
@@ -2650,8 +2658,8 @@ ACT.rpXlsx = async el => {
 PAGES.nilai = {
   async render() {
     nlDefaults(); const n = S.nl, adm = isAdmin(), ta = taAktif(); S._rp = null; S._rpH = null; S._cr = null; S._pl = null;
-    const crT = n.tab === 'catatan' || n.tab === 'cetak' || n.tab === 'pelengkap', c = S.cr; c.tgl = c.tgl || today(); c.kertas = c.kertas || crKertasSaved();
-    const ctl = `<div class="toolbar" style="margin:0">${selCtl('nl.kelas', kOpts(), n.kelas)}${crT ? '' : selCtl('nl.mapel', mOpts(n.kelas), n.mapel)}<span class="badge b-vio">${esc(ta ? `${ta.tahun} \u2022 Semester ${rpSem()}` : 'Tahun ajaran belum diatur')}</span>${adm && n.mapel && !crT ? `<span class="badge b-vio">Guru: ${esc(guruNama(guruIdOf(n.mapel, n.kelas)))}</span>` : ''}${n.tab === 'cetak' || n.tab === 'pelengkap' ? `<span class="sp"></span>${n.tab === 'cetak' ? `<span class="tp-lbl">Tanggal rapor</span><input class="inp" type="date" value="${c.tgl}" data-ch="crOpt" data-k="tgl">` : ''}<select class="inp" data-ch="crOpt" data-k="kertas">${optHTML([{ v: 'A4', l: 'Kertas A4' }, { v: 'F4', l: 'Kertas F4 / Folio' }], c.kertas)}</select>` : ''}</div>`;
+    const crT = n.tab === 'catatan' || n.tab === 'cetak' || n.tab === 'pelengkap', c = S.cr; c.tgl = c.tgl || today();
+    const ctl = `<div class="toolbar" style="margin:0">${selCtl('nl.kelas', kOpts(), n.kelas)}${crT ? '' : selCtl('nl.mapel', mOpts(n.kelas), n.mapel)}<span class="badge b-vio">${esc(ta ? `${ta.tahun} \u2022 Semester ${rpSem()}` : 'Tahun ajaran belum diatur')}</span>${adm && n.mapel && !crT ? `<span class="badge b-vio">Guru: ${esc(guruNama(guruIdOf(n.mapel, n.kelas)))}</span>` : ''}</div>`;
     const gk = isGK(n.kelas);
     const tabList = adm ? [['rapor', 'Nilai Rapor per Mapel'], ['pelengkap', 'Pelengkap Rapor'], ['catatan', 'Catatan Rapor Murid'], ['cetak', 'Cetak Rapor']]
       : [['atur', '1. Pengaturan Rapor'], ['input', '2. Input Nilai'], ['sikap', '3. Sikap & Kehadiran'], ['rapor', '4. Nilai Rapor Mapel'], ...(gk ? [['pelengkap', '5. Pelengkap Rapor'], ['catatan', '6. Catatan Rapor Murid'], ['cetak', '7. Cetak Rapor']] : [])];
@@ -2747,10 +2755,50 @@ const CR_CSS = `.crp{position:relative;margin:0;background:#fff;color:#000;font-
 .crp-c1 .crp-ab td{height:16pt}.crp-c1 .crp-cat td{height:48pt}.crp-c1 .crp-kn{min-height:22pt}.crp-c1 .crp-bx td.tg{height:42pt}
 .crp-c1 .crp-sg td.sp{height:34pt}.crp-c1 .crp-ks{margin-top:6pt}.crp-c1 .crp-ks .sp{height:36pt}
 .crp-c2 .crp-mt td{font-size:8.5pt;line-height:10.4pt}.crp-c2 .crp-mt td.j{line-height:9.3pt}.crp-c2 .crp-bx td.kk,.crp-c2 .crp-cat td{font-size:8.5pt;line-height:9.3pt}
-.crp-c2 .crp-bx td.tg{height:32pt}.crp-c2 .crp-sg td.sp{height:28pt}.crp-c2 .crp-ks .sp{height:30pt}`;
-const PT = 96 / 72, MMPX = 96 / 25.4, CR_BOT = 46;   // CR_BOT: batas bawah isi (pt dari tepi bawah kertas); garis footer di 36,9 pt
+.crp-c2 .crp-bx td.tg{height:32pt}.crp-c2 .crp-sg td.sp{height:28pt}.crp-c2 .crp-ks .sp{height:30pt}
+.crp-sg td.sp,.crp-ks .sp{position:relative}.crp-ttd{position:absolute;bottom:-4pt;height:calc(100% + 12pt);max-width:130pt;object-fit:contain;mix-blend-mode:multiply}
+.crp-sg .crp-ttd{left:0}.crp-ks .crp-ttd{left:50%;transform:translateX(-50%)}
+.crp-stp{position:absolute;width:56pt;height:56pt;object-fit:contain;left:50%;top:50%;transform:translate(-112%,-46%);opacity:.9;mix-blend-mode:multiply}`;
+const PT = 96 / 72, MMPX = 96 / 25.4, MMPT = 72 / 25.4;
 const CR_PAPER = { A4: [210, 297], F4: [215, 330] };
-const crPaper = () => CR_PAPER[S.cr.kertas] || CR_PAPER.A4;
+/* ---- Pengaturan Hasil Cetak (dipakai Cetak Rapor & Pelengkap Rapor, disimpan di perangkat): kertas, margin (mm), isi tanda tangan.
+   Bawaan = contoh e-Rapor: A4, kiri 20, kanan 20, atas 20, bawah 10 mm, tanpa tanda tangan. ---- */
+const CT_DEF = { kertas: 'A4', ml: 20, mr: 20, mt: 20, mb: 10, ttd: 'none' };
+const CT_TTD = [['none', 'Tanpa Tanda Tangan'], ['ks', 'Kepala Sekolah'], ['wk', 'Wali Kelas'], ['semua', 'Kepala Sekolah & Wali Kelas']];
+const ctMM = (v, d) => { const n = Number(v); return v === '' || v == null || !isFinite(n) ? d : Math.min(50, Math.max(0, Math.round(n * 10) / 10)); };
+let CT = null;
+function ct() {
+  if (CT) return CT;
+  let o = {}; try { o = JSON.parse(localStorage.getItem('ag_cetak') || '{}') || {}; if (!o.kertas) o.kertas = localStorage.getItem('ag_kertas') || undefined; } catch (e) { o = {}; }
+  const c = { ...CT_DEF }; if (CR_PAPER[o.kertas]) c.kertas = o.kertas; if (CT_TTD.some(([v]) => v === o.ttd)) c.ttd = o.ttd;
+  ['ml', 'mr', 'mt', 'mb'].forEach(k => { c[k] = ctMM(o[k], CT_DEF[k]); });
+  return (CT = ctMuat(c) ? c : { ...CT_DEF, kertas: c.kertas, ttd: c.ttd });
+}
+const ctMuat = c => { const [W, H] = CR_PAPER[c.kertas] || CR_PAPER.A4; return W - c.ml - c.mr >= 120 && H - c.mt - c.mb >= 200; };   // sisa bidang cetak minimal 12 x 20 cm
+const ctSave = () => { try { localStorage.setItem('ag_cetak', JSON.stringify(CT)); } catch (e) { /* abaikan */ } };
+const ctKs = () => ['ks', 'semua'].includes(ct().ttd), ctWk = () => ['wk', 'semua'].includes(ct().ttd);
+const crPaper = () => CR_PAPER[ct().kertas] || CR_PAPER.A4;
+const crBot = () => ct().mb * MMPT + 17.65;   // batas bawah isi rapor (pt dari tepi bawah); garis footer di margin bawah + 8,55 pt
+function ctCardHTML(kind, miss = []) {
+  const c = ct(), num = (k, l) => `<div class="fld"><label>${l}</label><input class="inp" type="number" min="0" max="50" step="0.5" inputmode="decimal" data-ch="ctOpt" data-k="${k}" value="${c[k]}"></div>`;
+  return `<div class="card ct-card" style="margin-bottom:14px"><div class="ct-h"><h3>Pengaturan Hasil Cetak</h3><button class="btn sm ghost" data-act="ctReset" title="A4, margin 20 / 20 / 20 / 10 mm, tanpa tanda tangan">Kembalikan bawaan</button></div>
+  <div class="ct-g"><div class="fld"><label>Ukuran Kertas</label><select class="inp" data-ch="ctOpt" data-k="kertas">${optHTML([{ v: 'A4', l: 'A4' }, { v: 'F4', l: 'F4 / Folio' }], c.kertas)}</select></div>
+  ${num('ml', 'Margin Kiri (mm)')}${num('mr', 'Margin Kanan (mm)')}${num('mt', 'Margin Atas (mm)')}${num('mb', 'Margin Bawah (mm)')}
+  <div class="fld w2"><label>Isi Tanda Tangan</label><select class="inp" data-ch="ctOpt" data-k="ttd">${optHTML(CT_TTD.map(([v, l]) => ({ v, l })), c.ttd)}</select></div>
+  ${kind === 'cr' ? `<div class="fld"><label>Tanggal Rapor</label><input class="inp" type="date" value="${S.cr.tgl}" data-ch="crOpt" data-k="tgl"></div>` : ''}</div>
+  ${miss.length ? `<p class="ct-miss">${miss.join('<br>')}</p>` : ''}
+  <p class="muted" style="font-size:12px;margin-top:10px">Berlaku untuk <b>Cetak Rapor</b> dan <b>Pelengkap Rapor</b>, tersimpan di perangkat ini.${kind === 'pl' ? ' Pelengkap Rapor hanya memuat tanda tangan Kepala Sekolah (halaman Identitas Peserta Didik).' : ''} Pada dialog cetak pilih ukuran kertas yang sama, <b>Margin: Default</b> dan <b>Skala 100%</b>.</p></div>`;
+}
+CH.ctOpt = el => {
+  const c = ct(), k = el.dataset.k, lama = c[k];
+  if (k === 'kertas' || k === 'ttd') c[k] = el.value; else c[k] = ctMM(el.value, lama);
+  if (!ctMuat(c)) { c[k] = lama; el.value = lama; toast('Margin terlalu besar untuk ukuran kertas ini', 'bad'); return; }
+  if (k !== 'kertas' && k !== 'ttd') el.value = c[k];
+  ctSave();
+  if (k === 'ttd') { renderView(true); return; }   // perlu memuat ulang gambar tanda tangan & catatan
+  if (S._pl) plShow(); if (S._cr) crShow();
+};
+ACT.ctReset = () => { CT = { ...CT_DEF }; ctSave(); toast('Pengaturan cetak dikembalikan ke bawaan'); renderView(true); };
 let crFontP = null;
 function crFontReady() {
   if (!crFontP) {
@@ -2763,6 +2811,8 @@ function crFontReady() {
    lv = tingkat rapat (0 normal, 1 jarak dirapatkan, 2 rapat + huruf tabel 8,5 pt) dipakai otomatis bila membuat halaman lebih penuh / lebih sedikit. */
 function crParts(ctx, st, lv = 0) {
   const R = crSiswa(ctx, st), sk = D.sekolah || {}, ta = ctx.ta, gk = guruTtd(gkOf(ctx.kelas)), kl = kelasLabel(ctx.kelas), nama = String(st.nama || '').toUpperCase(), gf = [1, .6, .45][lv];
+  const im = ctx.img || {}, ksImg = ctKs() ? im.ttd_kepsek : '', stImg = ctKs() ? im.stempel : '', wkImg = ctWk() ? im['ttd_guru_' + gkOf(ctx.kelas)] : '';
+  const img = (u, c) => u ? `<img class="${c}" src="${u}" alt="">` : '';
   const hv = (v, g) => `<div class="hv" style="gap:${g}pt"><span>:</span><span>${v}</span></div>`;
   const hr = (a, b, c, d) => `<tr><td class="l">${a}</td><td>${hv(b, 5.6)}</td><td class="l">${c}</td><td>${hv(d, 3)}</td></tr>`;
   const head = `<table class="crp-hd"><colgroup><col style="width:21.8%"><col style="width:47.6%"><col style="width:17.6%"><col></colgroup>${hr('Nama Murid', esc(nama), 'Kelas', esc(kl))}${hr('NIS/NISN', `${esc(st.nis || '-')} / ${esc(st.nisn || '-')}`, 'Fase', faseOf(ctx.kelas))}${hr('Sekolah', esc(sk.nama_sekolah || '-'), 'Semester', rpSem())}${hr('Alamat', esc(sk.alamat || '-'), 'Tahun Ajaran', esc(ta ? ta.tahun : '-'))}</table><div class="crp-hl"></div>`;
@@ -2782,10 +2832,10 @@ function crParts(ctx, st, lv = 0) {
     { t: 'bx', gap: 11.3 * gf, h: `<div class="crp-two"><table class="crp-ab"><colgroup><col style="width:60.4%"><col></colgroup><tr><th colspan="2">Ketidakhadiran</th></tr><tr><td>Sakit</td><td>:   ${R.S}   hari</td></tr><tr><td>Izin</td><td>:   ${R.I}   hari</td></tr><tr><td>Tanpa Keterangan</td><td>:   ${R.A}   hari</td></tr></table><table class="crp-bx crp-cat"><tr><th>Catatan Wali Kelas</th></tr><tr><td>${esc(R.catatan).replace(/\n/g, '<br>')}</td></tr></table></div>` },
     ...(crGenap(ctx) ? [{ t: 'bx', gap: 8.5 * gf, h: `<div class="crp-kn">Keterangan Kenaikan Kelas :  ${esc(R.naik || '..............................')}</div>` }] : []),
     { t: 'bx', gap: 11.3 * gf, h: '<table class="crp-bx"><tr><th>Tanggapan Orang Tua/Wali Murid</th></tr><tr><td class="tg"></td></tr></table>' },
-    { t: 'bx', gap: 11.3 * gf, h: `<table class="crp-sg"><colgroup><col style="width:64.1%"><col></colgroup><tr><td></td><td>${tempatTgl(abTglLong(ctx.tgl || today()), sk)}</td></tr><tr><td>Orang Tua Murid</td><td> Wali Kelas</td></tr><tr><td class="sp"></td><td class="sp"></td></tr><tr><td><u>....................................</u></td><td><b><u>${esc(gk.nama || '..............................')}</u></b></td></tr><tr><td></td><td>NIP.  ${esc(gk.nip || '-')}</td></tr></table>
-      <div class="crp-ks"><div>Kepala Sekolah</div><div class="sp"></div><div><b><u>${esc(sk.kepala_sekolah || '..............................')}</u></b></div><div>NIP.  ${esc(sk.nip_kepsek || '-')}</div></div>` }
+    { t: 'bx', gap: 11.3 * gf, h: `<table class="crp-sg"><colgroup><col style="width:64.1%"><col></colgroup><tr><td></td><td>${tempatTgl(abTglLong(ctx.tgl || today()), sk)}</td></tr><tr><td>Orang Tua Murid</td><td> Wali Kelas</td></tr><tr><td class="sp"></td><td class="sp">${img(wkImg, 'crp-ttd')}</td></tr><tr><td><u>....................................</u></td><td><b><u>${esc(gk.nama || '..............................')}</u></b></td></tr><tr><td></td><td>NIP.  ${esc(gk.nip || '-')}</td></tr></table>
+      <div class="crp-ks"><div>Kepala Sekolah</div><div class="sp">${img(stImg, 'crp-stp')}${img(ksImg, 'crp-ttd')}</div><div><b><u>${esc(sk.kepala_sekolah || '..............................')}</u></b></div><div>NIP.  ${esc(sk.nip_kepsek || '-')}</div></div>` }
   ];
-  const foot = n => `<div class="crp-ft"><span>${esc(kl)}  | ${esc(nama)} | ${esc(st.nis || st.nisn || '')}</span><span>Halaman   : ${n}</span></div>`;
+  const m = ct(), foot = n => `<div class="crp-ft" style="left:${m.ml}mm;right:${Math.max(0, m.mr - 5)}mm;top:calc(100% - ${(m.mb * MMPT + 8.55).toFixed(2)}pt)"><span>${esc(kl)}  | ${esc(nama)} | ${esc(st.nis || st.nisn || '')}</span><span>Halaman   : ${n}</span></div>`;
   return { head, foot, items, cls: lv ? ' crp-c1' + (lv > 1 ? ' crp-c2' : '') : '' };
 }
 const crKK = (txt, head) => `<table class="crp-bx">${head ? '<tr><th>Kokurikuler</th></tr>' : ''}<tr><td class="kk${head === 1 ? '' : ' ks'}">${esc(txt).replace(/\n/g, '<br>')}</td></tr></table>`;
@@ -2793,12 +2843,12 @@ let crMeas = null;
 /* Susun halaman dari hasil ukur: isi halaman diisi sepenuh mungkin. Baris tabel tidak terpotong (judul tabel diulang),
    judul kelompok tidak tertinggal sendirian, teks Kokurikuler boleh bersambung ke halaman berikutnya, tanda tangan tetap utuh. */
 function crLayout(ctx, st, lv) {
-  const [W, H] = crPaper(), P = crParts(ctx, st, lv);
+  const [W, H] = crPaper(), P = crParts(ctx, st, lv), m = ct(), sz = `width:${W}mm;height:${H}mm;padding:${m.mt}mm ${m.mr}mm 0 ${m.ml}mm`;
   if (!crMeas || !crMeas.isConnected) { crMeas = document.createElement('div'); crMeas.style.cssText = 'position:absolute;left:-30000px;top:0;visibility:hidden;pointer-events:none'; document.body.appendChild(crMeas); }
   const one = it => it.t === 'tt' ? it.h : it.t === 'tb' ? `${it.open}<thead>${it.thead}</thead><tbody>${it.rows.map(r => r.h).join('')}</tbody></table>` : it.t === 'kk' ? crKK(it.txt, 1) : it.h;
-  crMeas.innerHTML = `<style>${CR_CSS}</style><div class="crp${P.cls}" style="width:${W}mm;height:${H}mm">${P.head}<div class="crp-b">${P.items.map(it => `<div class="crp-x">${one(it)}</div>`).join('')}</div></div>`;
+  crMeas.innerHTML = `<style>${CR_CSS}</style><div class="crp${P.cls}" style="${sz}">${P.head}<div class="crp-b">${P.items.map(it => `<div class="crp-x">${one(it)}</div>`).join('')}</div></div>`;
   const pg = crMeas.querySelector('.crp'), bd = pg.querySelector('.crp-b'), hgt = e => e.getBoundingClientRect().height;
-  const limit = H * MMPX - CR_BOT * PT - (bd.getBoundingClientRect().top - pg.getBoundingClientRect().top) - 3;
+  const limit = H * MMPX - crBot() * PT - (bd.getBoundingClientRect().top - pg.getBoundingClientRect().top) - 3;
   const box = [...bd.children];
   P.items.forEach((it, i) => { it.hh = hgt(box[i]); if (it.t === 'tb') { it.th = hgt(box[i].querySelector('thead')); it.rh = [...box[i].querySelectorAll('tbody > tr')].map(hgt); } });
   const probe = html => { const d = document.createElement('div'); d.innerHTML = html; bd.appendChild(d); const h = hgt(d); d.remove(); return h; };
@@ -2838,7 +2888,7 @@ function crLayout(ctx, st, lv) {
     used += put(it.h, it.gap) + h;
   });
   pages.push(cur); crMeas.innerHTML = '';
-  return { lv, n: pages.length, gap: gaps.reduce((a, b) => a + b, 0), html: pages.map((c, i) => `<div class="crp${P.cls}" style="width:${W}mm;height:${H}mm">${P.head}<div class="crp-b">${c.join('')}</div>${P.foot(i + 1)}</div>`) };
+  return { lv, n: pages.length, gap: gaps.reduce((a, b) => a + b, 0), html: pages.map((c, i) => `<div class="crp${P.cls}" style="${sz}">${P.head}<div class="crp-b">${c.join('')}</div>${P.foot(i + 1)}</div>`) };
 }
 /* Pilih tata letak terbaik: halaman paling sedikit, lalu ruang kosong di bawah halaman (selain terakhir) paling kecil.
    Rapat tingkat 1 hanya dipakai bila jelas mengisi halaman; tingkat 2 (huruf kecil) hanya bila mengurangi jumlah halaman. */
@@ -2851,10 +2901,12 @@ function crCetakHTML(ctx) {
   const i = sis.findIndex(s => s.id === c.sid), belum = (ctx.res || []).filter(x => !x.ok && crTampil(x.m, ctx.kelas)).map(x => x.m.nama);
   const ipas = (ctx.res || []).some(x => !crTampil(x.m, ctx.kelas)), kkKosong = sis.filter(s => !(String((ctx.cat.get(s.id) || {}).kokurikuler || '').trim() || kkDesc(ctx.kk, s.id))).length;
   const warn = [kkKosong ? `Kokurikuler <b>${kkKosong} murid</b> masih kosong. ${isAdmin() ? 'Guru kelas mengisinya' : 'Isi'} di menu <b>Kokurikuler</b> (kegiatan, dimensi, dan penilaian murid).` : '', belum.length ? `Nilai rapor <b>${esc(belum.join(', '))}</b> belum diatur guru pengampunya di Buku Nilai, sehingga nilainya masih kosong.` : '', ctx.catErr ? 'Catatan, kokurikuler & ekstrakurikuler belum bisa dibaca (tabel <b>rapor_catatan</b> belum ada). Jalankan ulang file SQL di Supabase.' : ''].filter(Boolean);
-  const pages = crPages(ctx, sis[i]);
-  return `${warn.length ? `<div class="note" style="margin:0 0 12px">${warn.join('<br>')}</div>` : ''}
+  const pages = crPages(ctx, sis[i]), gid = gkOf(ctx.kelas), miss = [];
+  if (ctKs() && !ctx.img.ttd_kepsek) miss.push(`Tanda tangan Kepala Sekolah belum diunggah (${isAdmin() ? '' : 'Admin: '}Pengaturan \u2192 Profil Sekolah); bagian itu tercetak kosong.`);
+  if (ctWk() && !ctx.img['ttd_guru_' + gid]) miss.push(`Tanda tangan wali kelas${gid ? ` (${esc(guruNama(gid))})` : ''} belum diunggah (${gid && gid === ME() ? '' : 'guru kelas: '}Pengaturan \u2192 Akun Saya); bagian itu tercetak kosong.`);
+  return `${warn.length ? `<div class="note" style="margin:0 0 12px">${warn.join('<br>')}</div>` : ''}${ctCardHTML('cr', miss)}
   <div class="card" style="margin-bottom:14px"><div class="toolbar" style="margin:0"><button class="btn ic" data-act="crNav" data-d="-1" title="Siswa sebelumnya" ${i <= 0 ? 'disabled' : ''}>${ic('chevL', 16)}</button><select class="inp" id="crSid" data-ch="crSid" style="max-width:300px">${optHTML(sis.map((s, k) => ({ v: s.id, l: `${k + 1}. ${s.nama}` })), c.sid)}</select><button class="btn ic" data-act="crNav" data-d="1" title="Siswa berikutnya" ${i >= sis.length - 1 ? 'disabled' : ''}>${ic('chevR', 16)}</button><span class="cnt" id="crPgN">${pages.length} halaman</span><span class="sp"></span><button class="btn" data-act="crPrint" data-all="0">${ic('print', 16)} Cetak Siswa Ini</button><button class="btn pri" data-act="crPrint" data-all="1">${ic('print', 16)} Cetak Semua (${sis.length})</button></div>
-  <p class="muted" style="margin-top:10px;font-size:12px">Format Laporan Hasil Belajar (e-Rapor): identitas murid di setiap halaman dan nomor halaman per murid. Urutan & kelompok mapel mengikuti menu <b>Mapel & TP</b>; mapel pilihan hanya muncul bila murid memiliki nilainya${ipas ? '; <b>IPAS tidak dicetak</b> untuk kelas 1 dan 2' : ''}. Pada dialog cetak pilih <b>ukuran kertas yang sama</b> dengan pilihan di atas (A4 / F4), <b>Margin: Default</b> dan <b>Skala 100%</b> agar footer tepat di bagian bawah kertas.</p></div>
+  <p class="muted" style="margin-top:10px;font-size:12px">Format Laporan Hasil Belajar (e-Rapor): identitas murid di setiap halaman dan nomor halaman per murid. Urutan & kelompok mapel mengikuti menu <b>Mapel & TP</b>; mapel pilihan hanya muncul bila murid memiliki nilainya${ipas ? '; <b>IPAS tidak dicetak</b> untuk kelas 1 dan 2' : ''}. Footer tercetak tepat di atas margin bawah.</p></div>
   <div class="cr-wrap"><style>${CR_CSS}</style><div class="cr-sheets" id="crPrev">${pages.join('')}</div></div>`;
 }
 function crShow() {
@@ -2866,8 +2918,7 @@ function crShow() {
 }
 CH.crSid = el => { S.cr.sid = el.value; crShow(); };
 ACT.crNav = el => { const sis = S._cr?.sis || [], i = sis.findIndex(s => s.id === S.cr.sid) + Number(el.dataset.d); if (sis[i]) { S.cr.sid = sis[i].id; crShow(); } };
-const crKertasSaved = () => { try { return localStorage.getItem('ag_kertas') || 'A4'; } catch (e) { return 'A4'; } };
-CH.crOpt = el => { S.cr[el.dataset.k] = el.value; if (el.dataset.k === 'kertas') { try { localStorage.setItem('ag_kertas', el.value); } catch (e) { /* abaikan */ } } if (S._pl) plShow(); if (S._cr) { if (el.dataset.k === 'tgl') S._cr.tgl = el.value || today(); crShow(); } };
+CH.crOpt = el => { S.cr[el.dataset.k] = el.value; if (S._cr) { if (el.dataset.k === 'tgl') S._cr.tgl = el.value || today(); crShow(); } };
 ACT.crPrint = async el => {
   const ctx = S._cr; if (!ctx || !ctx.res) return;
   const list = el.dataset.all === '1' ? ctx.sis : ctx.sis.filter(s => s.id === S.cr.sid); if (!list.length) return;
@@ -2921,7 +2972,10 @@ ACT.crSave = async el => {
 /* Tab "Catatan Rapor Murid" & "Cetak Rapor" di menu Buku Nilai & Rapor (guru kelas untuk kelasnya; Admin: lihat & cetak) */
 async function crTab(tab, kelas) {
   if (!taAktif()) return `<div class="card">${empty('cal', 'Tahun ajaran belum diatur', 'Admin perlu menambahkan dan mengaktifkan tahun ajaran di Pengaturan.')}</div>`;
-  const [ctx, Dt] = await Promise.all([crBase(kelas), tab === 'cetak' ? rpSemuaData(kelas) : null, tab === 'cetak' ? crFontReady() : null]);
+  const ttdK = ['ttd_kepsek', 'stempel', gkOf(kelas) ? 'ttd_guru_' + gkOf(kelas) : null];
+  const [ctx, Dt, , img] = await Promise.all([crBase(kelas), tab === 'cetak' ? rpSemuaData(kelas) : null, tab === 'cetak' ? crFontReady() : null,
+    tab === 'cetak' && ct().ttd !== 'none' ? berkasLoad(ttdK).catch(e => { console.warn('berkas_sekolah:', e); return {}; }) : {}]);
+  ctx.img = img || {};
   if (!ctx.sis.length) return `<div class="card">${empty('users', 'Kelas ini belum memiliki murid', 'Daftar murid dikelola Admin di menu Data Siswa.')}</div>`;
   if (Dt) Object.assign(ctx, Dt);
   S._cr = ctx;
@@ -3136,7 +3190,8 @@ ACT.kkDSave = async el => {
 const PL_HAL = [['sampul', 'Sampul'], ['sekolah', 'Identitas Sekolah'], ['identitas', 'Identitas Peserta Didik'], ['keluar', 'Pindah Sekolah (Keluar)'], ['masuk', 'Pindah Sekolah (Masuk)']];
 const PLW = 595.28, PLH = 841.89;
 const PL_CSS = `.plp{position:relative;margin:0;background:#fff;color:#000;font-family:'GK DejaVu Cond','DejaVu Sans Condensed','Arial Narrow',Arial,sans-serif;font-size:11pt;line-height:1;overflow:hidden;box-sizing:border-box;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.plp *{box-sizing:border-box}.plb{position:absolute;top:0;bottom:0;width:${PLW}pt}
+.plp *{box-sizing:border-box}.plb{position:absolute;left:0;top:0;width:${PLW}pt;height:${PLH}pt;transform-origin:0 0}
+.plp .pl-ttd{position:absolute;left:258pt;top:24pt;height:56pt;max-width:150pt;object-fit:contain;mix-blend-mode:multiply}.plp .pl-stp{position:absolute;left:226pt;top:18pt;width:64pt;height:64pt;object-fit:contain;opacity:.9;mix-blend-mode:multiply}
 .plp .a{position:absolute;white-space:pre;line-height:1}.plp .a.c{left:0;width:${PLW}pt;text-align:center}.plp .b{font-weight:700}
 .plp .r{position:absolute;border:.57pt solid #000}.plp .r.f{background:#f8f8ff}.plp .r.h{display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700}
 .plp .hl{position:absolute;height:0;border-top:.57pt solid #000}.plp .dt{overflow:hidden}
@@ -3158,9 +3213,15 @@ function plFit(t, maxPt, fs, bold) {
     return w <= maxPt ? fs : Math.max(8, Math.floor(fs * maxPt / w * 10) / 10);
   } catch (e) { return fs; }
 }
-function plGeo() { const [W, H] = crPaper(); return { W, H, dx: (W * 72 / 25.4 - PLW) / 2, ky: H * 72 / 25.4 / PLH }; }
+/* Bidang isi contoh A4: x 56,7-538,6 pt (margin 20 mm), y 56,7-813,5 pt (atas 20, bawah 10 mm). Dengan margin lain isi
+   dipetakan ke bidang baru: lebar menyusut bila perlu (tidak pernah membesar), jarak tegak direntang/dirapatkan. */
+const PL_X0 = 56.69, PL_BW = 481.89, PL_BH = 756.85;
+function plGeo() {
+  const [W, H] = crPaper(), m = ct(), bw = (W - m.ml - m.mr) * MMPT, bh = (H - m.mt - m.mb) * MMPT, s = Math.min(1, bw / PL_BW);
+  return { W, H, s, ky: bh / s / PL_BH, tx: m.ml * MMPT + (bw - PL_BW * s) / 2 - PL_X0 * s, ty: m.mt * MMPT - PL_X0 * s };
+}
 function plPage(k, s, ky) {
-  const sk = D.sekolah || {}, f = v => +v.toFixed(2), Y = y => f(y * ky);
+  const sk = D.sekolah || {}, f = v => +v.toFixed(2), Y = y => f(PL_X0 + (y - PL_X0) * ky);
   // y = tepi atas huruf seperti pada contoh PDF; .082*fs = selisih ke kotak baris CSS (line-height 1) untuk huruf DejaVu
   const A = (x, y, fs, h, cls = '', css = '') => `<div class="a ${cls}" style="left:${x}pt;top:${f(Y(y) - .082 * fs)}pt;font-size:${fs}pt;${css}">${h}</div>`;
   const C = (y, fs, h, cls = '') => `<div class="a c ${cls}" style="top:${f(Y(y) - .082 * fs)}pt;font-size:${fs}pt">${h}</div>`;
@@ -3191,10 +3252,10 @@ function plPage(k, s, ky) {
       ['14.', 'Pekerjaan Orang Tua :', null], ['', 'a. Ayah', s.pekerjaan_ayah], ['', 'b. Ibu', s.pekerjaan_ibu], ['15.', 'Nama Wali Siswa', s.nama_wali], ['16.', 'Alamat Wali Peserta Didik', s.alamat_wali, 38.3],
       ['', 'Nomor Telepon Rumah', s.telp_wali], ['17.', 'Pekerjaan Wali Peserta Didik', s.pekerjaan_wali]];
     const top = f(Y(106.9) + .418 * 11 - 6.75), foto = Y(640.6), tt = `${sk.kota || '..................'}, ${s.diterima_tgl ? tg(s.diterima_tgl) : '..........................'}`;
-    const T = (y, fs, h, b) => `<div class="a${b ? ' b' : ''}" style="left:266.5pt;top:${f(y - .082 * fs)}pt;font-size:${fs}pt">${h}</div>`;
+    const T = (y, fs, h, b) => `<div class="a${b ? ' b' : ''}" style="left:266.5pt;top:${f(y - .082 * fs)}pt;font-size:${fs}pt">${h}</div>`, L = (S._pl && S._pl.logo) || {};
     return C(62, 13, 'IDENTITAS PESERTA DIDIK', 'b') + `<div class="tf" style="left:59.5pt;top:${top}pt;width:479.1pt"><div style="min-height:${f(foto - top)}pt;padding-bottom:12pt">
       <table style="width:100%;font-size:11pt;line-height:13.5pt"><colgroup><col style="width:28.4pt"><col style="width:155.9pt"><col style="width:14.1pt"><col></colgroup>${rows.map(([no, l, v, h]) => `<tr style="height:${f((h || 19.85) * ky)}pt"><td>${no}</td><td class="nw">${l}</td><td>${v === null ? '' : ':'}</td><td>${esc(v ?? '')}</td></tr>`).join('')}</table></div>
-      <div style="position:relative;height:113.4pt"><div style="position:absolute;left:129pt;top:0;width:85pt;height:113.4pt">${PL_FOTO}</div>${T(6.3, 11, esc(tt))}${T(17.6, 11, 'Kepala Sekolah')}${T(83.3, 10, `<u>${esc(sk.kepala_sekolah || '......................................')}</u>`, 1)}${T(94.6, 10, `NIP. ${esc(sk.nip_kepsek || '-')}`, 1)}</div></div>`;
+      <div style="position:relative;height:113.4pt"><div style="position:absolute;left:129pt;top:0;width:85pt;height:113.4pt">${PL_FOTO}</div>${T(6.3, 11, esc(tt))}${T(17.6, 11, 'Kepala Sekolah')}${ctKs() && L.stempel ? `<img class="pl-stp" src="${L.stempel}" alt="">` : ''}${ctKs() && L.ttd_kepsek ? `<img class="pl-ttd" src="${L.ttd_kepsek}" alt="">` : ''}${T(83.3, 10, `<u>${esc(sk.kepala_sekolah || '......................................')}</u>`, 1)}${T(94.6, 10, `NIP. ${esc(sk.nip_kepsek || '-')}`, 1)}</div></div>`;
   }
   let h = C(62, 13, 'KETERANGAN PINDAH SEKOLAH', 'b');
   if (k === 'keluar') {
@@ -3220,7 +3281,7 @@ function plPage(k, s, ky) {
 }
 function plPages(s) {
   const g = plGeo();
-  return PL_HAL.filter(([k]) => S.pl.hal.includes(k)).map(([k]) => `<div class="plp" data-hal="${k}" style="width:${g.W}mm;height:${g.H}mm"><div class="plb" style="left:${+g.dx.toFixed(2)}pt">${plPage(k, s, g.ky)}</div></div>`);
+  return PL_HAL.filter(([k]) => S.pl.hal.includes(k)).map(([k]) => `<div class="plp" data-hal="${k}" style="width:${g.W}mm;height:${g.H}mm"><div class="plb" style="transform:translate(${g.tx.toFixed(2)}pt,${g.ty.toFixed(2)}pt) scale(${+g.s.toFixed(4)})">${plPage(k, s, g.ky)}</div></div>`);
 }
 const plBisaUbah = () => !!S._pl && (isAdmin() || isGK(S._pl.kelas));
 function plNote(s) {
@@ -3234,12 +3295,12 @@ function plHTML() {
   const warn = [P.logoErr ? 'Logo sampul belum bisa dibaca (tabel <b>berkas_sekolah</b> belum ada). Jalankan ulang file SQL terbaru di Supabase.' : lgK.length ? `Sampul belum memiliki ${lgK.join(' dan ')}. ${adm ? 'Unggah' : 'Admin dapat mengunggahnya'} di <b>Pengaturan → Profil Sekolah</b>; selama belum ada, bagian logo tercetak kosong.` : '',
     skK.length ? `Profil sekolah belum lengkap (${esc(skK.join(', '))}); ${adm ? 'lengkapi' : 'dilengkapi Admin'} di <b>Pengaturan → Profil Sekolah</b>.` : '',
     kurang ? `<b>${kurang} dari ${sis.length} murid</b> identitasnya belum lengkap.` : ''].filter(Boolean);
-  const pages = plPages(st);
-  return `${warn.length ? `<div class="note" style="margin:0 0 12px">${warn.join('<br>')}</div>` : ''}
+  const pages = plPages(st), miss = ctKs() && !P.logo.ttd_kepsek ? [`Tanda tangan Kepala Sekolah belum diunggah (${adm ? '' : 'Admin: '}Pengaturan \u2192 Profil Sekolah); bagian itu tercetak kosong.`] : [];
+  return `${warn.length ? `<div class="note" style="margin:0 0 12px">${warn.join('<br>')}</div>` : ''}${ctCardHTML('pl', miss)}
   <div class="card" style="margin-bottom:14px"><div class="toolbar" style="margin:0"><button class="btn ic" data-act="plNav" data-d="-1" title="Murid sebelumnya" ${i <= 0 ? 'disabled' : ''}>${ic('chevL', 16)}</button><select class="inp" id="plSid" data-ch="plSid" style="max-width:300px">${optHTML(sis.map((s, k) => ({ v: s.id, l: `${k + 1}. ${s.nama}` })), c.sid)}</select><button class="btn ic" data-act="plNav" data-d="1" title="Murid berikutnya" ${i >= sis.length - 1 ? 'disabled' : ''}>${ic('chevR', 16)}</button><span class="cnt" id="plPgN">${pages.length} halaman</span><span class="sp"></span><button class="btn" data-act="plPrint" data-all="0">${ic('print', 16)} Cetak Murid Ini</button><button class="btn pri" data-act="plPrint" data-all="1">${ic('print', 16)} Cetak Semua (${sis.length})</button></div>
   <div class="toolbar" style="margin:12px 0 0;gap:6px 16px"><span class="tp-lbl">Halaman dicetak:</span>${PL_HAL.map(([k, l]) => `<label class="sw"><input type="checkbox" data-ch="plHal" value="${k}" ${S.pl.hal.includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
   <div id="plNote">${plNote(st)}</div>
-  <p class="muted" style="margin-top:10px;font-size:12px">Format Pelengkap Rapor e-Rapor. Identitas sekolah dari <b>Pengaturan → Profil Sekolah</b>; identitas murid dari formulir <b>Tambah / Ubah Siswa</b> di menu <b>Data Siswa</b>. Halaman pindah sekolah dicetak kosong untuk diisi tangan. Pada dialog cetak pilih <b>ukuran kertas yang sama</b> (A4 / F4), <b>Margin: Default</b> dan <b>Skala 100%</b>.</p></div>
+  <p class="muted" style="margin-top:10px;font-size:12px">Format Pelengkap Rapor e-Rapor. Identitas sekolah dari <b>Pengaturan → Profil Sekolah</b>; identitas murid dari formulir <b>Tambah / Ubah Siswa</b> di menu <b>Data Siswa</b>. Halaman pindah sekolah dicetak kosong untuk diisi tangan.</p></div>
   <div class="cr-wrap"><style>${PL_CSS}</style><div class="cr-sheets" id="plPrev">${pages.join('')}</div></div>`;
 }
 function plShow() {
@@ -3262,17 +3323,19 @@ ACT.plKeSiswa = async () => {
   Object.assign(S.sf, { kelas: st.kelas_id || '', q: '', page: 1 }); await go('siswa'); EDIT.siswa(st.id);
 };
 /* Logo sampul: tabel berkas_sekolah (kunci -> gambar data URL), dimuat hanya saat dibutuhkan */
-function berkasLoad() {
-  return qcGet('berkas_sekolah', 'all', async () => {
-    if (IS_PREVIEW) return pvScope('berkas_sekolah', (MEM.berkas_sekolah || []).map(x => ({ ...x })));
-    const { data, error } = await sb.from('berkas_sekolah').select('kunci,data'); if (error) throw error; return data || [];
+function berkasLoad(keys) {
+  const ks = [...new Set((keys || []).filter(Boolean))].sort();
+  return qcGet('berkas_sekolah', ks.join(',') || 'kosong', async () => {
+    if (!ks.length) return [];
+    if (IS_PREVIEW) return pvScope('berkas_sekolah', (MEM.berkas_sekolah || []).filter(x => ks.includes(x.kunci)).map(x => ({ ...x })));
+    const { data, error } = await sb.from('berkas_sekolah').select('kunci,data').in('kunci', ks); if (error) throw error; return data || [];
   }).then(rows => Object.fromEntries(rows.map(r => [r.kunci, r.data])));
 }
 async function plTab(kelas) {
   const sis = sisKelas(kelas);
   if (!sis.length) return `<div class="card">${empty('users', 'Kelas ini belum memiliki murid', 'Daftar murid dikelola Admin di menu Data Siswa.')}</div>`;
   let logoErr = false;
-  const [logo] = await Promise.all([berkasLoad().catch(e => { console.warn('berkas_sekolah:', e); logoErr = true; return {}; }), crFontReady()]);
+  const [logo] = await Promise.all([berkasLoad(['logo_pemda', 'logo_kementerian', 'ttd_kepsek', 'stempel']).catch(e => { console.warn('berkas_sekolah:', e); logoErr = true; return {}; }), crFontReady()]);
   S._pl = { kelas, sis, logo, logoErr };
   return plHTML();
 }
@@ -3705,13 +3768,17 @@ FORM.profil = async f => {
   try { await saveSekolah(readForm(f, profilFields())); renderView(true); } catch (e) { toastErr(e); } b.disabled = false;
 };
 /* Logo sampul Pelengkap Rapor: diunggah Admin, diperkecil (maks. 600 px) dan disimpan sebagai PNG di tabel berkas_sekolah */
-const LOGO_SLOT = [['logo_pemda', 'Logo atas', 'Logo pemerintah daerah (kabupaten/kota)'], ['logo_kementerian', 'Logo bawah', 'Logo kementerian, mis. Tut Wuri Handayani']];
-async function profilLogoHTML() {
-  const adm = S.role === 'admin'; let lg = {}, err = false;
-  try { lg = await berkasLoad(); } catch (e) { console.warn('berkas_sekolah:', e); err = true; }
-  const slot = ([k, l, d]) => `<div class="lg-slot"><div class="lg-img">${lg[k] ? `<img src="${lg[k]}" alt="${esc(l)}">` : '<span>Belum ada</span>'}</div><div style="min-width:0"><b style="color:var(--ink)">${l}</b><p class="muted" style="font-size:12px;margin-top:2px">${d}</p>${adm && !err ? `<div class="toolbar" style="margin:10px 0 0"><label class="btn sm">${ic('ul', 15)} ${lg[k] ? 'Ganti' : 'Unggah'}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-ch="logoUp" data-k="${k}" hidden></label>${lg[k] ? `<button class="btn sm ghost" data-act="logoDel" data-k="${k}">${ic('trash', 15)} Hapus</button>` : ''}</div>` : ''}</div></div>`;
-  return `<div class="card" style="margin-top:14px"><h3 style="color:var(--ink);margin-bottom:4px">Logo Sampul Rapor</h3><p class="muted" style="margin-bottom:12px">Dicetak di halaman Sampul pada <b>Buku Nilai & Rapor → Pelengkap Rapor</b>. Gunakan gambar logo resmi (PNG berlatar transparan paling rapi). Logo yang belum diunggah tercetak kosong.</p>
-  ${err ? '<div class="note" style="margin:0 0 12px">Tabel <b>berkas_sekolah</b> belum ada. Jalankan ulang file SQL terbaru di Supabase agar logo bisa disimpan.</div>' : ''}<div class="lg-grid">${LOGO_SLOT.map(slot).join('')}</div></div>`;
+const LOGO_SLOT = [['logo_pemda', 'Logo atas', 'Logo pemerintah daerah (kabupaten/kota)'], ['logo_kementerian', 'Logo bawah', 'Logo kementerian, mis. Tut Wuri Handayani'],
+  ['ttd_kepsek', 'Tanda tangan Kepala Sekolah', 'Scan tanda tangan (tinta gelap di kertas putih / PNG transparan). Dicetak bila dipilih di Pengaturan Hasil Cetak.'],
+  ['stempel', 'Stempel sekolah (opsional)', 'Dicetak bersama tanda tangan Kepala Sekolah.']];
+const bisaUnggah = k => S.role === 'admin' ? !/^ttd_guru_/.test(k) : !!ME() && k === 'ttd_guru_' + ME();
+/* Kartu unggah gambar rapor: Admin (logo, tanda tangan kepala sekolah, stempel) atau guru (tanda tangannya sendiri) */
+async function profilLogoHTML(slots = LOGO_SLOT, judul = 'Logo, Tanda Tangan & Stempel Rapor', ket = 'Logo dicetak di halaman Sampul (Pelengkap Rapor); tanda tangan & stempel dicetak bila dipilih di <b>Pengaturan Hasil Cetak</b> (Cetak Rapor / Pelengkap Rapor). Gambar yang belum diunggah tercetak kosong.') {
+  const adm = slots.some(([k]) => bisaUnggah(k)); let lg = {}, err = false;
+  try { lg = await berkasLoad(slots.map(([k]) => k)); } catch (e) { console.warn('berkas_sekolah:', e); err = true; }
+  const slot = ([k, l, d]) => `<div class="lg-slot"><div class="lg-img">${lg[k] ? `<img src="${lg[k]}" alt="${esc(l)}">` : '<span>Belum ada</span>'}</div><div style="min-width:0"><b style="color:var(--ink)">${l}</b><p class="muted" style="font-size:12px;margin-top:2px">${d}</p>${bisaUnggah(k) && !err ? `<div class="toolbar" style="margin:10px 0 0"><label class="btn sm">${ic('ul', 15)} ${lg[k] ? 'Ganti' : 'Unggah'}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-ch="logoUp" data-k="${k}" hidden></label>${lg[k] ? `<button class="btn sm ghost" data-act="logoDel" data-k="${k}">${ic('trash', 15)} Hapus</button>` : ''}</div>` : ''}</div></div>`;
+  return `<div class="card" style="margin-top:14px"><h3 style="color:var(--ink);margin-bottom:4px">${judul}</h3><p class="muted" style="margin-bottom:12px">${ket}</p>
+  ${err ? '<div class="note" style="margin:0 0 12px">Tabel <b>berkas_sekolah</b> belum ada / belum diperbarui. Jalankan ulang file SQL terbaru di Supabase agar gambar bisa disimpan.</div>' : ''}<div class="lg-grid">${slots.map(slot).join('')}</div></div>`;
 }
 function imgToPng(file, max = 600) {
   return new Promise((res, rej) => {
@@ -3727,12 +3794,12 @@ function imgToPng(file, max = 600) {
   });
 }
 CH.logoUp = async el => {
-  const file = el.files && el.files[0]; if (!file || !adminOnly()) return;
-  try { const data = await imgToPng(file); await dbUpsert('berkas_sekolah', [{ kunci: el.dataset.k, data, updated_at: new Date().toISOString() }], 'kunci'); toast('Logo tersimpan'); renderView(true); } catch (e) { toastErr(e); }
+  const file = el.files && el.files[0]; if (!file || !bisaUnggah(el.dataset.k)) return;
+  try { const data = await imgToPng(file); await dbUpsert('berkas_sekolah', [{ kunci: el.dataset.k, data, updated_at: new Date().toISOString() }], 'kunci'); toast('Gambar tersimpan'); renderView(true); } catch (e) { toastErr(e); }
 };
 ACT.logoDel = async el => {
-  if (!adminOnly() || !await confirmBox('Hapus logo ini dari sampul rapor?')) return;
-  try { await dbDelete('berkas_sekolah', [['kunci', 'eq', el.dataset.k]]); toast('Logo dihapus'); renderView(true); } catch (e) { toastErr(e); }
+  if (!bisaUnggah(el.dataset.k) || !await confirmBox('Hapus gambar ini dari rapor?')) return;
+  try { await dbDelete('berkas_sekolah', [['kunci', 'eq', el.dataset.k]]); toast('Gambar dihapus'); renderView(true); } catch (e) { toastErr(e); }
 };
 const roForm = (name, fields, vals, submit) => `<form data-form="${name}" ${S.role !== 'admin' ? 'data-ro="1"' : ''}><div class="frm">${fields.map(f => fieldHTML(f, vals[f.k])).join('')}</div>${S.role === 'admin' ? `<div class="m-f" style="padding:16px 0 0"><span class="sp"></span><button class="btn pri" type="submit">${submit}</button></div>` : `<div class="note">Bagian ini hanya dapat diubah oleh <b>Admin</b>.</div>`}</form>`;
 EDIT.ta = id => {
@@ -3841,6 +3908,7 @@ PAGES.pengaturan = {
         body = `<div class="card"><div class="toolbar"><button class="btn pri" data-act="edit" data-t="pengguna">${ic('plus', 16)} Tambah Akun Guru</button></div>${S._peng.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Username</th><th>Nama</th><th>NIP</th><th class="c">Pengampu</th><th>Status</th><th></th></tr></thead><tbody>${S._peng.map(p => { const ps = D.penugasan.filter(x => x.guru_id === p.id); return `<tr><td><b>${esc(p.username)}</b></td><td>${esc(p.nama || '-')}</td><td class="muted">${esc(p.nip || '-')}</td><td class="c"><span class="badge b-vio">${new Set(ps.map(x => x.mapel_id)).size} mapel \u2022 ${ps.length} kelas</span></td><td><button class="badge ${p.aktif === false ? 'b-bad' : 'b-ok'}" data-act="pengAktif" data-id="${p.id}">${p.aktif === false ? 'Nonaktif' : 'Aktif'}</button></td><td class="r"><button class="ib" data-act="edit" data-t="pengguna" data-id="${p.id}">${ic('edit', 16)}</button><button class="ib bad" data-act="del" data-t="pengguna" data-id="${p.id}" data-rl="guru,penugasan,siswa" data-msg="Hapus akun ${esc(p.username)}? Penugasan mapel guru ini ikut dihapus (jurnal, absensi, nilai tetap tersimpan).">${ic('trash', 16)}</button></td></tr>`; }).join('')}</tbody></table></div>` : empty('user', 'Belum ada akun guru', 'Tambahkan akun guru, lalu tetapkan mapel & kelasnya di menu Mapel & TP.')}
         <div class="note">Anda masuk sebagai <b>Admin</b> (${esc(S.user.email || '')}). Password admin dikelola di Supabase \u2192 Authentication \u2192 Users. Mapel & kelas tiap guru diatur di menu <b>Mapel & TP</b>.</div></div>`;
       } else body = `<div class="card" style="max-width:460px;margin-bottom:14px"><h3 style="color:var(--ink);margin-bottom:10px">Profil Saya</h3><div class="irow" style="margin-bottom:8px">${bub('user', 'g-vio')}<div><small>Nama</small><b>${esc(S.user.nama || '-')}</b></div></div><div class="irow" style="margin-bottom:8px">${bub('file', 'g-blue')}<div><small>Username \u2022 NIP</small><b>${esc(S.user.username || '-')} \u2022 ${esc(S.user.nip || '-')}</b></div></div><p class="muted">Nama dan NIP ini tampil pada tanda tangan laporan cetak. Perubahan data diminta ke Admin.</p></div>
+      ${isWali() ? `<div style="max-width:620px;margin-bottom:14px">${await profilLogoHTML([['ttd_guru_' + ME(), 'Tanda tangan saya', 'Scan tanda tangan (tinta gelap di kertas putih / PNG transparan).']], 'Tanda Tangan Wali Kelas', 'Dicetak di rapor bila <b>Isi Tanda Tangan</b> di Pengaturan Hasil Cetak memuat Wali Kelas. Hanya Anda dan Admin yang dapat melihatnya.')}</div>` : ''}
       <div class="card" style="max-width:460px"><h3 style="color:var(--ink);margin-bottom:12px">Ganti Password</h3><form data-form="gantiPw" style="display:flex;flex-direction:column;gap:12px"><div class="fld"><label>Password lama</label><input name="lama" type="password" required autocomplete="current-password"></div><div class="fld"><label>Password baru</label><input name="baru" type="password" required minlength="6" autocomplete="new-password"></div><div class="fld"><label>Ulangi password baru</label><input name="ulang" type="password" required autocomplete="new-password"></div><button class="btn pri" type="submit">Simpan Password</button></form></div>`;
     } else body = `<div class="card" style="max-width:560px"><h3 style="color:var(--ink);margin-bottom:6px">Cadangan Data</h3><p style="margin-bottom:14px">Unduh ${adm ? 'seluruh data' : 'data Anda'} (kelas, siswa, jadwal, jurnal, absensi, nilai, rapor, analisis soal, bimbingan) sebagai file JSON.</p><button class="btn pri" data-act="backup">${ic('dl', 16)} Unduh Cadangan</button>
       <div class="note"><b>Mode:</b> ${IS_PREVIEW ? 'Preview (data uji di memori browser \u2014 tidak tersimpan)' : 'Terhubung ke Supabase'}<br><b>Peran:</b> ${adm ? 'Admin' : 'Guru'}</div></div>`;
