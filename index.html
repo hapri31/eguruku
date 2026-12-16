@@ -2930,9 +2930,9 @@ async function crTab(tab, kelas) {
 
 /* =============================== KOKURIKULER =============================== */
 /* Format e-Rapor 2025: kegiatan kokurikuler per kelas & semester, dinilai per subdimensi 8 Dimensi Profil Lulusan
-   (Permendikdasmen 10/2025). Deskripsi rapor dibuat otomatis, mis. "Pada semester ini, ananda menunjukkan capaian yang
-   baik dalam penguatan profil lulusan, yang ditunjukkan melalui kegiatan kokurikuler ... Pada dimensi ..., ananda
-   berkembang dalam subdimensi ...". Teks manual (rapor_catatan.kokurikuler) menggantikan teks otomatis. */
+   (Permendikdasmen 10/2025). Deskripsi rapor dibuat otomatis dalam satu kalimat singkat, mis. "Melalui kegiatan kokurikuler
+   ..., ananda menunjukkan capaian yang baik dalam penguatan profil lulusan, terutama dalam hal ..., namun masih perlu
+   ditingkatkan dalam hal ...". Teks manual (rapor_catatan.kokurikuler) menggantikan teks otomatis. */
 const KK_DIM = [
   ['iman', 'Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa', 'keimanan dan ketakwaan terhadap Tuhan Yang Maha Esa', [['iman_tuhan', 'Hubungan dengan Tuhan Yang Maha Esa'], ['iman_sesama', 'Hubungan dengan sesama'], ['iman_alam', 'Hubungan dengan lingkungan alam']]],
   ['warga', 'Kewargaan', 'kewargaan', [['warga_lokal', 'Kewargaan lokal'], ['warga_nasional', 'Kewargaan nasional'], ['warga_global', 'Kewargaan global']]],
@@ -2959,6 +2959,20 @@ async function kkLoad(kelas, ta) {
   return { kegs, nil: new Map(nil.map(n => [n.kokurikuler_id + ':' + n.siswa_id, n])) };
 }
 const kkNilaiOf = (K, gid, sid) => ((K.nil.get(gid + ':' + sid) || {}).nilai) || {};
+/* Frasa singkat tiap subdimensi untuk kalimat deskripsi ("terutama dalam hal ...") */
+const KK_FRASA = { iman_tuhan: 'hubungan dengan Tuhan Yang Maha Esa', iman_sesama: 'hubungan baik dengan sesama', iman_alam: 'kepedulian terhadap lingkungan alam',
+  warga_lokal: 'kewargaan lokal', warga_nasional: 'kewargaan nasional', warga_global: 'kewargaan global',
+  nalar_argumen: 'menyampaikan argumentasi', nalar_putusan: 'mengambil keputusan', nalar_masalah: 'menyelesaikan masalah',
+  kreatif_gagasan: 'memunculkan gagasan baru', kreatif_fleksibel: 'berpikir fleksibel', kreatif_karya: 'menghasilkan karya',
+  kolab_peduli: 'sikap peduli', kolab_berbagi: 'berbagi', kolab_kerja: 'bekerja sama',
+  mandiri_tanggung: 'bertanggung jawab', mandiri_pimpin: 'kepemimpinan', mandiri_kembang: 'pengembangan diri',
+  sehat_phbs: 'hidup bersih dan sehat', sehat_bugar: 'menjaga kebugaran dan kesehatan', sehat_lingkungan: 'menjaga kesehatan lingkungan',
+  kom_simak: 'menyimak', kom_bicara: 'berbicara', kom_baca: 'membaca', kom_tulis: 'menulis' };
+/* Deskripsi kokurikuler: SATU kalimat singkat tanpa pengulangan.
+   - predikat keseluruhan dari rata-rata semua subdimensi (dibulatkan);
+   - "terutama dalam hal ..." = subdimensi bernilai tertinggi (SB/BSH), hanya bila tidak semuanya sama, maks. 3;
+   - "masih perlu ditingkatkan dalam hal ..." = subdimensi bernilai B/MB (terendah dulu), maks. 3.
+   Satu subdimensi yang dinilai di beberapa kegiatan dirata-rata. */
 function kkDesc(K, sid) {
   if (!K) return '';
   const per = new Map(), pakai = [];
@@ -2969,15 +2983,14 @@ function kkDesc(K, sid) {
   });
   if (!per.size) return '';
   const avg = a => a.reduce((x, y) => x + y, 0) / a.length, lv = x => Math.min(4, Math.max(1, Math.round(x)));
-  const out = [`Pada semester ini, ananda menunjukkan capaian yang ${KK_LV[lv(avg([...per.values()].flat()))].all} dalam penguatan profil lulusan, yang ditunjukkan melalui kegiatan kokurikuler ${rpGabung(pakai)}.`];
-  KK_DIM.forEach(([, , kal, subs]) => {
-    const by = new Map();
-    subs.forEach(([c, sl]) => { const a = per.get(c); if (!a) return; const L = lv(avg(a)); if (!by.has(L)) by.set(L, []); by.get(L).push(lc1(sl)); });
-    if (!by.size) return;
-    const bag = [...by.keys()].sort((a, b) => b - a).map(L => `${KK_LV[L].f} dalam subdimensi ${rpGabung(by.get(L))}`);
-    out.push(`Pada dimensi ${kal}, ananda ${bag.length > 1 ? bag.slice(0, -1).join(', ') + ', serta ' + bag[bag.length - 1] : bag[0]}.`);
-  });
-  return out.join('\n');
+  const it = KK_URUT.filter(c => per.has(c)).map(c => ({ c, L: lv(avg(per.get(c))), t: KK_FRASA[c] || lc1(KK_SUB[c].l) }));
+  const maxL = Math.max(...it.map(x => x.L)), semua = it.every(x => x.L === maxL);
+  const kuat = maxL >= 3 && !semua ? it.filter(x => x.L === maxL).slice(0, 3) : [];
+  const lemah = it.filter(x => x.L <= 2).sort((a, b) => a.L - b.L).slice(0, 3);
+  let t = `Melalui kegiatan kokurikuler ${rpGabung(pakai)}, ananda menunjukkan capaian yang ${KK_LV[lv(avg([...per.values()].flat()))].all} dalam penguatan profil lulusan`;
+  if (kuat.length) t += `, terutama dalam hal ${rpGabung(kuat.map(x => x.t))}`;
+  if (lemah.length) t += `${kuat.length ? ', namun' : ' dan'} masih perlu ditingkatkan dalam hal ${rpGabung(lemah.map(x => x.t))}`;
+  return t + '.';
 }
 PAGES.kokurikuler = {
   async render() {
