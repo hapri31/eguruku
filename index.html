@@ -483,6 +483,8 @@
   .m-h .iconbtn{box-shadow:none;background:transparent}
   .dot{background:#F27E9B;width:10px;height:10px}
   .avatar-btn{width:44px;height:44px;background:linear-gradient(145deg,#FFC2A8,#F2896B);box-shadow:0 10px 18px -8px rgba(242,125,98,.7),inset 0 2px 1px rgba(255,255,255,.5)}
+  /* Memuat: isi lama meredup (hanya bila > 90–120 ms), tanpa layar putih */
+  #view{transition:opacity .16s ease}#view.memuat{opacity:.5;pointer-events:none;cursor:progress}
   /* Rekap Nilai Semua Mapel */
   .rk-sts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
   .rk-st{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:20px}.rk-st .clay{width:42px;height:42px;border-radius:14px;flex:none}
@@ -943,20 +945,96 @@ function pvWriteOK(t, row) {
   if (!pvScope(t, [row], true).length || ((t === 'absensi' || t === 'absensi_harian') && !(MEM.siswa || []).some(x => x.id === row.siswa_id && x.kelas_id === row.kelas_id)))
     throw new Error(`new row violates row-level security policy for table "${t}"`);
 }
-/* ---- Cache baca (ringan saat berpindah menu): hasil query yang sama dipakai ulang selama QC_TTL,
-   permintaan yang sama dan bersamaan digabung, dan cache tabel dihapus setiap kali tabel itu diubah dari aplikasi. ---- */
-const QC = new Map(), QC_TTL = 60000;
+/* ---- Cache baca (pola SWR, standar gas-scale-turbo2):
+   • data yang pernah dibaca tampil SEKETIKA; bila umurnya > QC_SEGAR, dibaca ulang di latar dan layar disegarkan
+     diam-diam hanya bila datanya berubah dan pengguna tidak sedang mengisi formulir;
+   • permintaan identik yang bersamaan digabung (satu permintaan jaringan);
+   • setelah MENULIS, baris hasil tulis langsung dimasukkan ke cache daftar yang cocok (write-through), sehingga layar
+     terbaru tanpa membaca ulang; cache lain dari tabel itu dibuang; hasil baca latar yang dimulai sebelum tulis diabaikan. ---- */
+const QC = new Map(), QC_SEGAR = 45000, QC_MAKS = 30 * 60000;
+let QC_EPOCH = 0, QC_REC = null, VIEW_KEYS = new Set();
 const qcClone = v => { try { return structuredClone(v); } catch (e) { return JSON.parse(JSON.stringify(v)); } };
-function qcGet(t, key, fn) {
-  const k = t + '|' + key, hit = QC.get(k);
-  if (hit && Date.now() - hit.at < QC_TTL) return hit.p.then(qcClone);
-  const p = fn(); QC.set(k, { t, at: Date.now(), p });
-  p.catch(() => { if (QC.get(k)?.p === p) QC.delete(k); });
-  return p.then(qcClone);
+const qcKey = o => JSON.stringify([o.f || [], o.order || []]);
+function qcGet(t, key, fn, meta) {
+  const k = t + '|' + key, now = Date.now(); let e = QC.get(k);
+  if (QC_REC) QC_REC.add(k);
+  if (e && e.v !== undefined && now - e.at >= QC_MAKS) { QC.delete(k); e = null; }
+  if (e) {
+    if (e.v !== undefined && now - e.at > QC_SEGAR) qcSegarkan(k, e, fn);
+    return e.p.then(qcClone);
+  }
+  e = { t, meta, at: now, v: undefined, p: null };
+  e.p = fn().then(v => { e.v = v; e.at = Date.now(); return v; });
+  QC.set(k, e);
+  e.p.catch(() => { if (QC.get(k) === e) QC.delete(k); });
+  return e.p.then(qcClone);
 }
-const qcDrop = t => { for (const [k, v] of QC) if (v.t === t) QC.delete(k); };
-const qcClear = () => QC.clear();
-async function dbList(t, o = {}) { return qcGet(t, JSON.stringify([o.f || [], o.order || []]), () => dbFetch(t, o)); }
+function qcSegarkan(k, e, fn) {   // baca ulang di latar (stale-while-revalidate)
+  if (e.rv) return; e.rv = true; const ep = QC_EPOCH;
+  fn().then(v => {
+    e.rv = false; if (ep !== QC_EPOCH || QC.get(k) !== e) return;
+    const beda = JSON.stringify(v) !== JSON.stringify(e.v);
+    e.v = v; e.at = Date.now(); e.p = Promise.resolve(v);
+    if (beda && VIEW_KEYS.has(k)) segarkanDiam();
+  }, () => { e.rv = false; });
+}
+// nilai cache yang sudah ada (segar / basi) tanpa memicu permintaan
+const qcPeek = (t, o) => { const e = QC.get(t + '|' + qcKey(o)); return e && e.v !== undefined && Date.now() - e.at < QC_MAKS ? e.v : undefined; };
+function qcSeed(t, o, rows) {   // isi cache dari hasil baca gabungan (mis. nilai lewat filter penilaian)
+  const k = t + '|' + qcKey(o); if (QC.has(k)) return;
+  const v = rows.slice().sort((a, b) => (a.id > b.id) - (a.id < b.id));
+  QC.set(k, { t, meta: { f: o.f || [], order: o.order || [] }, at: Date.now(), v, p: Promise.resolve(v) });
+}
+const qcChunks = ids => { const u = [...new Set(ids.filter(Boolean))], out = []; for (let i = 0; i < u.length; i += 80) out.push(u.slice(i, i + 80)); return out; };
+const qcHasIn = (t, col, ids) => qcChunks(ids).every(x => qcPeek(t, { f: [[col, 'in', x]] }) !== undefined);
+const qcSeedIn = (t, col, ids, rows) => qcChunks(ids).forEach(x => { const set = new Set(x); qcSeed(t, { f: [[col, 'in', x]] }, rows.filter(r => set.has(r[col]))); });
+const QC_OP = new Set(['eq', 'gte', 'lte', 'in']);
+function qcSort(v, order) {
+  const cmp = (a, b) => a == null ? (b == null ? 0 : 1) : b == null ? -1 : typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'id');
+  v.sort((a, b) => { for (const [c, asc = true] of order || []) { const r = cmp(a[c], b[c]); if (r) return asc ? r : -r; } return (a.id > b.id) - (a.id < b.id); });
+}
+function qcPatch(t, rows) {   // write-through setelah insert / update / upsert
+  QC_EPOCH++;
+  rows = (rows || []).filter(r => r && r.id);
+  for (const [k, e] of QC) {
+    if (e.meta && e.meta.parent === t) { QC.delete(k); continue; }
+    if (e.t !== t) continue;
+    const m = e.meta;
+    if (!m || m.parent || e.v === undefined || !Array.isArray(e.v) || !rows.length || (m.f || []).some(([, op]) => !QC_OP.has(op))) { QC.delete(k); continue; }
+    const ids = new Set(rows.map(r => r.id)), v = e.v.filter(x => !ids.has(x.id));
+    rows.forEach(r => { if (match(r, m.f)) v.push({ ...r }); });
+    qcSort(v, m.order); e.v = v; e.p = Promise.resolve(v); e.rv = false;
+  }
+}
+const qcDrop = t => { QC_EPOCH++; for (const [k, v] of QC) if (v.t === t || (v.meta && v.meta.parent === t)) QC.delete(k); };
+const qcClear = () => { QC_EPOCH++; QC.clear(); };
+async function dbList(t, o = {}) { return qcGet(t, qcKey(o), () => dbFetch(t, o), { f: o.f || [], order: o.order || [] }); }
+/* Baca baris anak lewat filter tabel induk dalam SATU permintaan (inner join PostgREST), tanpa menunggu daftar id induk.
+   Contoh: nilai milik penilaian kelas+mapel tertentu. Hasil tidak di-patch saat menulis (dibuang & dibaca ulang). */
+async function dbListVia(t, fk, parent, pf, o = {}) {
+  return qcGet(t, 'via:' + JSON.stringify([fk, parent, pf, o.f || [], o.order || []]), () => dbFetch(t, { ...o, via: { fk, parent, pf } }), { parent });
+}
+/* Layar disegarkan diam-diam setelah data latar berubah — ditunda bila pengguna sedang mengisi formulir / membuka jendela */
+function viewDirty() {
+  const v = $('#view'); if (!v) return true;
+  if ($('#modal') || $('#pop') || $('#sheet')) return true;
+  const ae = document.activeElement; if (ae && v.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true;
+  for (const el of v.querySelectorAll('input,textarea,select')) {
+    if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked !== el.defaultChecked) return true; }
+    else if (el.tagName === 'SELECT') { const o = [...el.options], d = o.findIndex(x => x.defaultSelected); if (el.selectedIndex !== (d < 0 ? 0 : d) && !el.dataset.ch) return true; }
+    else if (el.type !== 'file' && el.value !== el.defaultValue) return true;
+  }
+  return false;
+}
+let SD_T = null, SD_N = 0;
+function segarkanDiam() {
+  clearTimeout(SD_T);
+  SD_T = setTimeout(() => {
+    if (!S.user) return;
+    if (viewDirty()) { if (++SD_N < 20) segarkanDiam(); return; }
+    SD_N = 0; renderView(true, true);
+  }, SD_N ? 3000 : 150);
+}
 async function dbCount(t, f = []) {
   return qcGet(t, 'count:' + JSON.stringify(f), async () => {
     if (IS_PREVIEW) return pvScope(t, (MEM[t] || []).filter(x => match(x, f))).length;
@@ -967,64 +1045,83 @@ async function dbCount(t, f = []) {
 }
 async function dbFetch(t, o = {}) {
   if (IS_PREVIEW) {
+    if (o.via) {   // emulasi inner join induk (RLS induk ikut berlaku)
+      const ids = new Set(pvScope(o.via.parent, (MEM[o.via.parent] || []).filter(x => match(x, o.via.pf))).map(x => x.id));
+      return pvScope(t, (MEM[t] || []).filter(x => ids.has(x[o.via.fk]) && match(x, o.f)).map(x => ({ ...x }))).sort((a, b) => (a.id > b.id) - (a.id < b.id));
+    }
     let r = pvScope(t, (MEM[t] || []).filter(x => match(x, o.f)).map(x => ({ ...x })));
     for (const [c, asc = true] of [...(o.order || [])].reverse()) r.sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1));
     return r;
   }
-  let out = [], from = 0; const size = 1000;
-  while (true) {
-    let q = sb.from(t).select('*');
+  // Halaman 1 sekaligus meminta jumlah total; bila > 1000 baris, sisa halaman diambil PARALEL (bukan berurutan)
+  const size = 1000, V = o.via;
+  const page = (from, cnt) => {
+    let q = sb.from(t).select(V ? `*, ${V.parent}!inner(id)` : '*', cnt ? { count: 'exact' } : undefined);
+    if (V) for (const [c, op, v] of V.pf) q = q[op](`${V.parent}.${c}`, v);
     for (const [c, op, v] of (o.f || [])) q = q[op](c, v);
     for (const [c, asc = true] of (o.order || [])) q = q.order(c, { ascending: asc });
-    q = q.order('id');
-    const { data, error } = await q.range(from, from + size - 1);
-    if (error) throw error;
-    out = out.concat(data);
-    if (data.length < size) break;
-    from += size;
+    return q.order('id').range(from, from + size - 1);
+  };
+  const first = await page(0, true); if (first.error) throw first.error;
+  let out = first.data || [];
+  if (out.length === size) {
+    const total = Math.max(first.count || 0, size + 1), n = Math.ceil(total / size);
+    const rest = await Promise.all(Array.from({ length: n - 1 }, (_, i) => page((i + 1) * size)));
+    for (const r of rest) { if (r.error) throw r.error; out = out.concat(r.data); }
+    for (let from = n * size; out.length >= from; from += size) {   // data bertambah di tengah jalan (jarang)
+      const r = await page(from); if (r.error) throw r.error; out = out.concat(r.data); if (r.data.length < size) break;
+    }
   }
+  if (V) out.forEach(r => { delete r[V.parent]; });
   return out;
 }
 async function dbInsert(t, rows) {
-  rows = Array.isArray(rows) ? rows : [rows]; qcDrop(t);
+  rows = Array.isArray(rows) ? rows : [rows]; QC_EPOCH++;
   if (IS_PREVIEW) {
     MEM[t] = MEM[t] || []; const out = [];
-    for (const r of rows) { pvCols(t, r); pvWriteOK(t, r); chkUniq(t, r); const n = { id: uid(), created_at: new Date().toISOString(), ...r }; MEM[t].push(n); out.push({ ...n }); }
-    return out;
+    try { for (const r of rows) { pvCols(t, r); pvWriteOK(t, r); chkUniq(t, r); const n = { id: uid(), created_at: new Date().toISOString(), ...r }; MEM[t].push(n); out.push({ ...n }); } }
+    catch (e) { qcDrop(t); throw e; }
+    qcPatch(t, out); return out.map(x => ({ ...x }));
   }
   const out = [];
   for (let i = 0; i < rows.length; i += 500) {
     const { data, error } = await sb.from(t).insert(rows.slice(i, i + 500)).select();
     if (error) { qcDrop(t); throw error; } out.push(...data);
   }
-  qcDrop(t); return out;
+  qcPatch(t, out); return out;
 }
 async function dbUpdate(t, id, patch) {
-  qcDrop(t);
+  QC_EPOCH++;
   if (IS_PREVIEW) {
-    const r = (MEM[t] || []).find(x => x.id === id); if (!r) throw new Error('Data tidak ditemukan');
-    pvCols(t, patch); pvWriteOK(t, r); pvWriteOK(t, { ...r, ...patch }); chkUniq(t, { ...r, ...patch }, id); Object.assign(r, patch); return { ...r };
+    const r = (MEM[t] || []).find(x => x.id === id); if (!r) { qcDrop(t); throw new Error('Data tidak ditemukan'); }
+    try { pvCols(t, patch); pvWriteOK(t, r); pvWriteOK(t, { ...r, ...patch }); chkUniq(t, { ...r, ...patch }, id); } catch (e) { qcDrop(t); throw e; }
+    Object.assign(r, patch); qcPatch(t, [{ ...r }]); return { ...r };
   }
   const { data, error } = await sb.from(t).update(patch).eq('id', id).select();
-  qcDrop(t); if (error) throw error; return data && data[0];
+  if (error) { qcDrop(t); throw error; }
+  if (data && data.length) qcPatch(t, data); else qcDrop(t);
+  return data && data[0];
 }
 async function dbUpsert(t, rows, conflict) {
   rows = Array.isArray(rows) ? rows : [rows];
-  if (!rows.length) return; qcDrop(t);
+  if (!rows.length) return; QC_EPOCH++;
   if (IS_PREVIEW) {
-    MEM[t] = MEM[t] || []; const cols = conflict.split(',');
-    for (const r of rows) {
-      const ex = MEM[t].find(x => cols.every(c => x[c] === r[c]));
-      pvCols(t, r); pvWriteOK(t, r); if (ex) pvWriteOK(t, ex);
-      if (ex) Object.assign(ex, r); else MEM[t].push({ id: uid(), created_at: new Date().toISOString(), ...r });
-    }
-    return;
+    MEM[t] = MEM[t] || []; const cols = conflict.split(','), out = [];
+    try {
+      for (const r of rows) {
+        const ex = MEM[t].find(x => cols.every(c => x[c] === r[c]));
+        pvCols(t, r); pvWriteOK(t, r); if (ex) pvWriteOK(t, ex);
+        if (ex) { Object.assign(ex, r); out.push({ ...ex }); } else { const n = { id: uid(), created_at: new Date().toISOString(), ...r }; MEM[t].push(n); out.push({ ...n }); }
+      }
+    } catch (e) { qcDrop(t); throw e; }
+    qcPatch(t, out); return;
   }
+  const out = [];
   for (let i = 0; i < rows.length; i += 500) {
-    const { error } = await sb.from(t).upsert(rows.slice(i, i + 500), { onConflict: conflict });
-    if (error) { qcDrop(t); throw error; }
+    const { data, error } = await sb.from(t).upsert(rows.slice(i, i + 500), { onConflict: conflict }).select();
+    if (error) { qcDrop(t); throw error; } out.push(...(data || []));
   }
-  qcDrop(t);
+  qcPatch(t, out);
 }
 async function dbDelete(t, filters) {
   qcClear();   // hapus bisa berantai (ON DELETE CASCADE) ke tabel lain
@@ -1453,23 +1550,33 @@ async function go(route, patch) {
   await renderView(false);
   const c = $('#content'); if (c) c.scrollTop = 0;
 }
-async function renderView(keep) {
+async function renderView(keep, diam) {
   const v = $('#view'); if (!v) return;
   const tok = ++S._tok, c = $('#content'), sc = c ? c.scrollTop : 0, p = PAGES[S.route];
-  if (!keep) v.innerHTML = `<div class="loading"><span class="spin"></span></div>`;
+  // Data dari cache tampil tanpa kedip; spinner / peredupan hanya muncul bila memuat > 90 ms
+  const lambat = diam ? null : setTimeout(() => { if (tok !== S._tok) return; if (keep) v.classList.add('memuat'); else { v.classList.remove('memuat'); v.innerHTML = `<div class="loading"><span class="spin"></span></div>`; } }, keep ? 120 : 90);
+  if (!keep && !diam) v.classList.add('memuat');
+  const rec = QC_REC = new Set();
   try {
     const html = await p.render();
     if (tok !== S._tok) return;
-    v.innerHTML = html; if (p.after) p.after();
-    if (keep && c) c.scrollTop = sc;
+    if (QC_REC === rec) QC_REC = null; VIEW_KEYS = rec;
+    v.classList.remove('memuat'); v.innerHTML = html; if (p.after) p.after();
+    if ((keep || diam) && c) c.scrollTop = sc;
   } catch (e) {
     if (tok !== S._tok) return;
-    console.error(e);
+    if (QC_REC === rec) QC_REC = null;
+    console.error(e); v.classList.remove('memuat');
+    if (diam) return;
     v.innerHTML = empty('x', 'Terjadi kesalahan', esc(e.message || e));
     toastErr(e);
-  }
-  refreshNotif();
+  } finally { clearTimeout(lambat); }
+  if (!diam) refreshNotif();
+  if (PAGES[S.route] && PAGES[S.route].prefetch) idle(() => { if (tok === S._tok) PAGES[S.route].prefetch(); });
 }
+// jalankan saat peramban menganggur (ambil-lebih-dulu tidak mengganggu interaksi)
+const idle = fn => (window.requestIdleCallback ? requestIdleCallback(() => fn(), { timeout: 2000 }) : setTimeout(fn, 600));
+const diamSaja = async fn => { try { await fn(); } catch (e) { console.warn('ambil-lebih-dulu:', e); } };
 async function refreshNotif() {
   try {
     const t = today(), jd = jadwalSaya().filter(j => j.hari === hariIdx(t)), n = [];
@@ -1566,6 +1673,7 @@ function dbRing(items, center) {
   <circle cx="60" cy="60" r="35" fill="#FFFDFB"/><text x="60" y="62" text-anchor="middle" font-size="21" font-weight="800" fill="#2B2540">${center}</text><text x="60" y="77" text-anchor="middle" font-size="9.5" fill="#6B6680">Terisi</text></svg>`;
 }
 PAGES.dashboard = {
+  prefetch() { nilaiPrefetch(); },
   async render() {
     const t = today(), sel = S.dashDate || t, hi = hariIdx(sel), mStart = t.slice(0, 8) + '01', now = new Date(), d0 = pd(t), adm = isAdmin();
     const lm = new Date(d0.getFullYear(), d0.getMonth() - 1, 1), lmEnd = dstr(new Date(lm.getFullYear(), lm.getMonth(), Math.min(d0.getDate(), new Date(d0.getFullYear(), d0.getMonth(), 0).getDate())));
@@ -2203,7 +2311,11 @@ FORM.pengampu = async f => {
     closeModal(); toast('Pengampu tersimpan'); renderView(true);
   } catch (e) { toastErr(e); btn.disabled = false; }
 };
-ACT.tab = el => { setPath(S, el.dataset.p, el.dataset.v); renderView(true); };
+ACT.tab = el => {
+  setPath(S, el.dataset.p, el.dataset.v);
+  const g = el.parentElement; if (g && (g.classList.contains('tabs') || g.classList.contains('subtabs'))) [...g.children].forEach(b => b.classList.toggle('on', b === el));
+  renderView(true);
+};
 const monthRange = bln => { const [y, m] = bln.split('-').map(Number); return [`${bln}-01`, `${bln}-${pad(new Date(y, m, 0).getDate())}`]; };
 
 /* ============================ JURNAL MENGAJAR ============================ */
@@ -2461,6 +2573,24 @@ async function dbListIn(t, col, ids, f = []) {
 }
 const nlNilaiMap = rows => new Map(rows.map(x => [x.penilaian_id + ':' + x.siswa_id, Number(x.nilai)]));
 
+/* Muat dingin dalam SATU putaran: selagi penilaian & pengaturan rapor dibaca, nilai dan nilai rapor ikut dibaca lewat
+   filter kelas+mapel (tanpa menunggu daftar id). Hasilnya mengisi cache yang dipakai dbListIn / dbList berikutnya,
+   sehingga kode di bawahnya tidak berubah dan tidak menambah permintaan. Bila cache sudah lengkap: 0 permintaan. */
+async function nlMuatAnak(f) {
+  const oPen = { f, order: [['tanggal'], ['created_at']] }, pc = qcPeek('penilaian', oPen), rc = qcPeek('rapor_setting', { f });
+  const needN = !pc || !qcHasIn('nilai', 'penilaian_id', pc.map(p => p.id));
+  const needR = !rc || (rc[0] && qcPeek('rapor_nilai', { f: [['rapor_id', 'eq', rc[0].id]] }) === undefined);
+  const rec0 = rc && rc[0], cfg0 = rec0 ? rpCfg(rec0) : null;
+  const [nV, rV] = await Promise.all([
+    needN ? dbListVia('nilai', 'penilaian_id', 'penilaian', f) : null,
+    needR ? dbListVia('rapor_nilai', 'rapor_id', 'rapor_setting', f) : null,
+    cfg0 && cfg0.absen === 'auto' ? rpAbsen(cfg0, f[0][2], f[1][2]).catch(() => null) : null   // pengaturan sudah diketahui: absensi ikut putaran ini
+  ]);
+  const pen = await dbList('penilaian', oPen), [rec] = await dbList('rapor_setting', { f });
+  if (nV) qcSeedIn('nilai', 'penilaian_id', pen.map(p => p.id), nV);
+  if (rV && rec) qcSeed('rapor_nilai', { f: [['rapor_id', 'eq', rec.id]] }, rV.filter(x => x.rapor_id === rec.id));
+}
+
 /* ---- Tab 1: Input Nilai (penilaian) ---- */
 /* Kolom TP 1..n (sesuai Pengaturan Rapor), ASTS dan ASAS dibuat otomatis: guru langsung mengetik nilai tanpa memilih TP / judul. */
 async function nlEnsurePen(kelas, mapel, cfg, pen, aSts, aSas) {
@@ -2485,7 +2615,7 @@ async function nlInput() {
   const { kelas, mapel } = S.nl, ta = taAktif(), sis = sisKelas(kelas);
   if (!sis.length) return empty('users', 'Kelas ini belum memiliki siswa', 'Admin perlu menambahkan siswa ke kelas ini.');
   const f = nlF(kelas, mapel);
-  let [pen, [rs], anList] = await Promise.all([dbList('penilaian', { f, order: [['tanggal'], ['created_at']] }), dbList('rapor_setting', { f }), dbList('analisis_soal', { f, order: [['tanggal', false]] })]);
+  let [pen, [rs], anList] = await Promise.all([dbList('penilaian', { f, order: [['tanggal'], ['created_at']] }), dbList('rapor_setting', { f }), dbList('analisis_soal', { f, order: [['tanggal', false]] }), nlMuatAnak(f)]);
   if (!rs) [rs] = await dbInsert('rapor_setting', [{ kelas_id: kelas, mapel_id: mapel, tahun_ajaran_id: ta ? ta.id : null, pengaturan: {} }]);
   const cfg = rpCfg(rs), okSrc = id => id && anList.some(a => a.id === id);
   const aSts = okSrc(cfg.asts_src) ? cfg.asts_src : '', aSas = okSrc(cfg.asas_src) ? cfg.asas_src : '', anJudul = id => (anList.find(a => a.id === id) || {}).judul || '';
@@ -2628,7 +2758,7 @@ async function rpAbsen(c, kelas, mapel) {
 }
 async function rpData(kelas = S.nl.kelas, mapel = S.nl.mapel, create = !isAdmin()) {
   const ta = taAktif(), sis = sisKelas(kelas), f = nlF(kelas, mapel);
-  let [pen, [rec], anList] = await Promise.all([dbList('penilaian', { f, order: [['tanggal'], ['created_at']] }), dbList('rapor_setting', { f }), dbList('analisis_soal', { f, order: [['tanggal', false]] })]);
+  let [pen, [rec], anList] = await Promise.all([dbList('penilaian', { f, order: [['tanggal'], ['created_at']] }), dbList('rapor_setting', { f }), dbList('analisis_soal', { f, order: [['tanggal', false]] }), nlMuatAnak(f)]);
   if (!rec && create) [rec] = await dbInsert('rapor_setting', [{ kelas_id: kelas, mapel_id: mapel, tahun_ajaran_id: ta ? ta.id : null, pengaturan: {} }]);
   if (!rec) return { rec: null, sis };
   const cfg = rpCfg(rec), ok = id => id && anList.some(a => a.id === id);
@@ -2703,7 +2833,12 @@ function rpHitung(c, sis, vals) {
 const nlMapelKelas = kelas => { const ids = new Set([...D.jadwal.filter(j => j.kelas_id === kelas).map(j => j.mapel_id), ...(D.pgKelas || D.penugasan).filter(p => p.kelas_id === kelas).map(p => p.mapel_id)]); return [...ids].map(id => M(id)).filter(Boolean).sort(byUrut); };
 async function rpSemuaData(kelas) {
   const ta = taAktif(), sis = sisKelas(kelas), ms = nlMapelKelas(kelas), f = [['kelas_id', 'eq', kelas]]; if (ta) f.push(['tahun_ajaran_id', 'eq', ta.id]);
-  const [penAll, rsAll, anAll] = await Promise.all([dbList('penilaian', { f, order: [['tanggal'], ['created_at']] }), dbList('rapor_setting', { f }), dbList('analisis_soal', { f, order: [['tanggal', false]] })]);
+  const oPen = { f, order: [['tanggal'], ['created_at']] }, oAn = { f, order: [['tanggal', false]] }, pc = qcPeek('penilaian', oPen), rc = qcPeek('rapor_setting', { f }), ac = qcPeek('analisis_soal', oAn);
+  const [penAll, rsAll, anAll, nV, rV, jV] = await Promise.all([dbList('penilaian', oPen), dbList('rapor_setting', { f }), dbList('analisis_soal', oAn),
+    pc && qcHasIn('nilai', 'penilaian_id', pc.map(p => p.id)) ? null : dbListVia('nilai', 'penilaian_id', 'penilaian', f),
+    rc && qcHasIn('rapor_nilai', 'rapor_id', rc.map(r => r.id)) ? null : dbListVia('rapor_nilai', 'rapor_id', 'rapor_setting', f),
+    ac && qcHasIn('analisis_jawaban', 'analisis_id', ac.map(a => a.id)) ? null : dbListVia('analisis_jawaban', 'analisis_id', 'analisis_soal', f)]);
+  if (nV) qcSeedIn('nilai', 'penilaian_id', penAll.map(p => p.id), nV);
   const recs = new Map();
   ms.forEach(m => {
     const rec = rsAll.find(x => x.mapel_id === m.id); if (!rec) return;
@@ -2714,6 +2849,8 @@ async function rpSemuaData(kelas) {
   const auto = [...recs].filter(([, x]) => x.cfg.absen === 'auto'), hMap = mid => mTipe(M(mid)) === 'kelas';
   let dari = '9999-12-31', sampai = '0000-01-01'; auto.forEach(([, x]) => { if (x.cfg.dari < dari) dari = x.cfg.dari; if (x.cfg.sampai > sampai) sampai = x.cfg.sampai; });
   const af = [['kelas_id', 'eq', kelas], ['tanggal', 'gte', dari], ['tanggal', 'lte', sampai]], mMapel = auto.filter(([mid]) => !hMap(mid)).map(([mid]) => mid);
+  if (rV) qcSeedIn('rapor_nilai', 'rapor_id', [...recs.values()].map(x => x.rec.id), rV);
+  if (jV) qcSeedIn('analisis_jawaban', 'analisis_id', [...recs.values()].flatMap(x => [x.cfg.asts_src, x.cfg.asas_src]), jV);
   const [nilai, rnAll, jwAll, har, abs] = await Promise.all([
     dbListIn('nilai', 'penilaian_id', penAll.map(p => p.id)),
     dbListIn('rapor_nilai', 'rapor_id', [...recs.values()].map(x => x.rec.id)),
@@ -3263,12 +3400,40 @@ PAGES.nilai = {
     const sub = K(n.kelas) ? `${esc(kelasLabel(n.kelas))} \u2022 ${rkT ? 'Semua mata pelajaran' : crT ? `Fase ${faseOf(n.kelas)}` : esc(M(n.mapel)?.nama || '')}` : '';
     return `${phead(adm ? 'Rekap Buku Nilai & Rapor' : 'Buku Nilai & Rapor', sub, adm ? roTag('Diisi oleh guru') : '')}<div class="card" style="margin-bottom:14px;padding:12px 16px">${ctl}</div>${tabs}${body}`;
   },
+  // Ambil-lebih-dulu (idle): data tab lain untuk kelas ini, agar perpindahan tab tidak menunggu jaringan
+  prefetch() {
+    const n = S.nl, k = n.kelas; if (!k) return;
+    diamSaja(async () => {
+      if (n.mapel && n.tab !== 'rekap') await rpData(k, n.mapel, false);
+      if (isGK(k)) { await rpSemuaData(k); await crBase(k); await berkasLoad(['logo_pemda', 'logo_kementerian', 'ttd_kepsek', 'stempel']).catch(() => null); }
+    });
+  },
   after() {
     if (S.nl.tab === 'sikap') rpRecalc();
     if (S.nl.tab === 'catatan') crRow(null);
     if (S.nl.tab === 'atur') { const f = $('form[data-form=rpAtur]'); if (f) RP_BOBOT.forEach(([k]) => f.elements[k] && f.elements[k].setAttribute('data-in', 'rpTot')); }
   }
 };
+/* Ambil-lebih-dulu berdasar NIAT: saat kursor/jari/fokus menyentuh menu Buku Nilai, pilihan mapel/kelas, atau tab,
+   data yang hampir pasti dibuka diambil sekarang (selisih 100–500 ms sebelum klik / sebelum pilihan dipilih). */
+function nilaiPrefetch() {
+  if (!S.user || !navFor().some(x => x.id === 'nilai')) return;
+  nlDefaults(); const n = S.nl; if (!n.kelas) return;
+  diamSaja(async () => { if (n.mapel) await rpData(n.kelas, n.mapel, false); if (isGK(n.kelas)) await rpSemuaData(n.kelas); });
+}
+const NIAT = {};
+['pointerover', 'focusin', 'touchstart'].forEach(ev => document.addEventListener(ev, e => {
+  const t = e.target && e.target.closest && e.target.closest('[data-go="nilai"],select[data-p="nl.mapel"],select[data-p="nl.kelas"],.tab[data-p="nl.tab"]');
+  if (!t || !S.user) return;
+  const key = t.dataset.go ? 'nav' : t.dataset.p + ':' + (t.dataset.v || ''), now = Date.now();
+  if (now - (NIAT[key] || 0) < 20000) return; NIAT[key] = now;
+  if (t.dataset.go) return nilaiPrefetch();
+  const n = S.nl;
+  if (t.dataset.p === 'nl.mapel') diamSaja(() => Promise.all([...t.options].map(o => o.value).filter(v => v && v !== n.mapel).map(m => rpData(n.kelas, m, false))));
+  else if (t.dataset.p === 'nl.kelas') diamSaja(() => Promise.all([...t.options].map(o => o.value).filter(v => v && v !== n.kelas).slice(0, 6).map(k => { const m = (mapelFor(k)[0] || {}).id; return m ? rpData(k, m, false) : null; })));
+  else if (['rekap', 'cetak', 'pelengkap', 'catatan'].includes(t.dataset.v) && n.kelas && isGK(n.kelas)) diamSaja(async () => { await rpSemuaData(n.kelas); await crBase(n.kelas); });
+}, { passive: true, capture: true }));
+
 /* ================================ CETAK RAPOR ================================ */
 /* Rapor per siswa (Laporan Hasil Belajar): mapel terurut & dikelompokkan Wajib / Pilihan (menu Mapel & TP),
    Nilai Akhir + deskripsi capaian dari Buku Nilai tiap guru pengampu, ketidakhadiran dari Absensi Harian,
