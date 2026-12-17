@@ -485,6 +485,11 @@
   .avatar-btn{width:44px;height:44px;background:linear-gradient(145deg,#FFC2A8,#F2896B);box-shadow:0 10px 18px -8px rgba(242,125,98,.7),inset 0 2px 1px rgba(255,255,255,.5)}
   /* Memuat: isi lama meredup (hanya bila > 90–120 ms), tanpa layar putih */
   #view{transition:opacity .16s ease}#view.memuat{opacity:.5;pointer-events:none;cursor:progress}
+  /* Kalender Pendidikan */
+  .kd-wrap{overflow:auto;border-radius:14px;border:1px solid var(--line);background:#fff;padding:14px}
+  .kd-layar{font-size:11px;min-width:1040px}.kd-layar .kd-logo{width:5.6em;height:5.6em}
+  .kd-sum{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 10px;font-size:13px;color:var(--text)}.kd-sum b{color:var(--ink);font-size:15px}
+  .kd-mini{display:inline-grid;place-items:center;min-width:44px;padding:3px 8px;border-radius:8px;border:1px solid rgba(0,0,0,.25);font-weight:800;font-size:12px;white-space:nowrap}
   /* Rekap Nilai Semua Mapel */
   .rk-sts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
   .rk-st{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:20px}.rk-st .clay{width:42px;height:42px;border-radius:14px;flex:none}
@@ -676,6 +681,7 @@ const NAV = [
   { id: 'siswa', l: 'Data Siswa', i: 'users', c: 'g-blue' },
   { id: 'mapel', l: 'Mapel & TP', lg: 'Mapel & TP Saya', i: 'grad', c: 'g-coral' },
   { id: 'jadwal', l: 'Jadwal Pelajaran', i: 'cal', c: 'g-ora' },
+  { id: 'kaldik', l: 'Kalender Pendidikan', i: 'calgrid', c: 'g-mint' },
   { id: 'jurnal', l: 'Jurnal Mengajar', i: 'book', c: 'g-pink' },
   { id: 'absensi', l: 'Daftar Hadir', i: 'check', c: 'g-vio' },
   { id: 'nilai', l: 'Buku Nilai & Rapor', i: 'chart', c: 'g-coral' },
@@ -687,7 +693,7 @@ const NAV = [
 const S = {
   user: null, role: null, route: 'dashboard', dashDate: null, dashSel: null,
   sf: { kelas: '', bim: '', q: '', page: 1, sel: new Set() },
-  jf: { kelas: '', hari: 1 }, jr: {}, ab: { tab: 'input' }, nl: { tab: 'atur', im: 'nilai' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' },
+  jf: { kelas: '', hari: 1 }, jr: {}, kd: { tab: 'kalender', tahun: '' }, ab: { tab: 'input' }, nl: { tab: 'atur', im: 'nilai' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' },
   bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { sid: '', tgl: '', kertas: '' }, pl: { hal: ['sampul', 'sekolah', 'identitas', 'keluar', 'masuk'] }, kk: { tab: 'kegiatan', kelas: '', keg: '' }, notif: [], _tok: 0
 };
 const D = { sekolah: {}, tahun_ajaran: [], kelas: [], siswa: [], mapel: [], jam_pelajaran: [], jadwal: [], penugasan: [], pgKelas: [], guru: [] };
@@ -776,6 +782,7 @@ const IC = {
   school: '<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/><path d="M12 9h.01"/>',
   sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  calgrid: '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 18h2M11 18h2"/>',
   cal: '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
   check: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
@@ -1179,6 +1186,7 @@ async function reload(...ns) {
 
 /* ------------------- Setup database otomatis & data uji ------------------- */
 function seedPreview() {
+  MEM.kalender_pendidikan = MEM.kalender_pendidikan || [];
   if (MEM.__seeded) return; MEM.__seeded = true;
   let seed = 11; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   const t = today(), now = new Date(), y = now.getFullYear(), mo = now.getMonth() + 1, ganjil = mo >= 7;
@@ -1248,6 +1256,7 @@ function seedPreview() {
   mk('jurnal', [[-1, k7a, 'Bilangan bulat dan operasinya', 'Ceramah, tanya jawab, latihan soal', '1-2'], [-3, kl[1], 'Pecahan senilai', 'Diskusi kelompok dan presentasi', '2-3'], [-7, k7a, 'Perbandingan', 'Pembelajaran berbasis masalah', '1-2']].map(([off, k, materi, kegiatan, jam_ke]) => ({ tanggal: addDays(t, off), kelas_id: k.id, mapel_id: mtk.id, jam_ke, materi, kegiatan, catatan: 'Siswa antusias mengikuti pembelajaran.' })).concat([{ tanggal: addDays(t, -2), kelas_id: kl[0].id, mapel_id: ipa, jam_ke: '3-4', materi: 'Gaya dan gerak benda', kegiatan: 'Praktikum sederhana dan diskusi', catatan: null }]));
   const w = MEM.siswa.filter(s => s.kelas_id === kl[0].id).slice(0, 4).concat(MEM.siswa.filter(s => s.kelas_id === kl[1].id).slice(0, 1));
   mk('bimbingan', [[0, 'Akademik', 'Kesulitan operasi pecahan', 'Nilai UH 1 di bawah KKM, sering ragu saat mengerjakan soal cerita.', 'Remedial dan latihan tambahan 2x seminggu.', 'Proses', -5], [0, 'Karakter', 'Kedisiplinan', 'Beberapa kali terlambat masuk kelas pada jam pertama.', 'Komunikasi dengan orang tua.', 'Selesai', -9], [1, 'Keterampilan', 'Minat ekstrakurikuler', 'Menunjukkan bakat di bidang seni lukis.', 'Disarankan mengikuti ekskul seni rupa.', 'Baru', -3], [2, 'Akademik', 'Motivasi belajar', 'Perlu dorongan agar aktif bertanya di kelas.', 'Beri tugas presentasi singkat.', 'Proses', -2], [3, 'Karakter', 'Kerja sama', 'Mudah bekerja dalam kelompok dan membantu teman.', 'Dipercaya menjadi ketua kelompok.', 'Selesai', -12]].map(([si, aspek, topik, catatan, tindak_lanjut, status, off]) => ({ siswa_id: w[si].id, tanggal: addDays(t, off), aspek, topik, catatan, tindak_lanjut, status })));
+  if (KD_CONTOH[ta.tahun]) mk('kalender_pendidikan', [{ tahun: ta.tahun, data: kdContoh(ta.tahun) }]);
 }
 async function autoSetupDatabase() {
   if (IS_PREVIEW) { seedPreview(); return; }
@@ -1506,7 +1515,7 @@ ACT.logout = async () => {
   try { if (S.role === 'guru') await dbRpc('logout_guru', {}); } catch (e) { /* abaikan */ }
   try { localStorage.removeItem('ag_sess'); } catch (e) { /* abaikan */ }
   GURU_TOKEN = null; S.user = null; S.role = null; S.route = 'dashboard'; S.notif = []; S.foto = undefined; S._fotoP = null; qcClear();
-  Object.assign(S, { sf: { kelas: '', bim: '', q: '', page: 1, sel: new Set() }, jf: { kelas: '', hari: 1 }, jr: {}, ab: { tab: 'input' }, nl: { tab: 'atur', im: 'nilai' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' }, bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { sid: '', tgl: '', kertas: '' }, pl: { hal: ['sampul', 'sekolah', 'identitas', 'keluar', 'masuk'] }, kk: { tab: 'kegiatan', kelas: '', keg: '' }, dashDate: null, dashSel: null });
+  Object.assign(S, { sf: { kelas: '', bim: '', q: '', page: 1, sel: new Set() }, jf: { kelas: '', hari: 1 }, jr: {}, kd: { tab: 'kalender', tahun: '' }, ab: { tab: 'input' }, nl: { tab: 'atur', im: 'nilai' }, an: { tab: 'kunci' }, pm: { tab: 'daftar' }, bim: { sid: null, aspek: 'Semua', kelas: '' }, pg: { tab: 'profil' }, tp: { kelas: '', mapel: '' }, cr: { sid: '', tgl: '', kertas: '' }, pl: { hal: ['sampul', 'sekolah', 'identitas', 'keluar', 'masuk'] }, kk: { tab: 'kegiatan', kelas: '', keg: '' }, dashDate: null, dashSel: null });
   D.kelas = []; D.siswa = []; D.mapel = []; D.jadwal = []; D.penugasan = []; D.pgKelas = []; D.guru = [];
   closePop(); renderLogin();
 };
@@ -3271,6 +3280,383 @@ ACT.pgmPrint = async el => {
     setTimeout(() => f.remove(), 2000);
   } catch (e) { toastErr(e); }
   el.disabled = false;
+};
+
+/* ===================== KALENDER PENDIDIKAN (menu tersendiri) =====================
+   Format mengikuti KALDIK Dinas (contoh: Majene 2026/2027): 13 baris bulan (Juli s.d. Juli berikutnya) x tanggal 1–31,
+   kode kegiatan berwarna (kegiatan beberapa hari = sel bergabung), Minggu otomatis "MG", tanggal yang tidak ada abu-abu,
+   HES (hari efektif sekolah) serta hari & minggu efektif belajar per bulan, jumlah per semester & setahun, keterangan
+   kode, tanda tangan kepala sekolah, catatan, dan daftar Keterangan Libur.
+   Satu tahun pelajaran = satu dokumen JSON (tabel kalender_pendidikan, kunci tahun mis. "2026/2027").
+   Admin mengubah; guru melihat & mencetak. Angka HES/HEB/minggu dihitung otomatis dan dapat diganti manual per bulan. */
+const KD_JENIS = [['libur', 'Libur (bukan hari efektif)'], ['sekolah', 'Kegiatan sekolah (masuk HES, bukan efektif belajar)'], ['belajar', 'Efektif belajar (masuk HES & HEB)']];
+const KD_KODE = () => [
+  { k: 'MG', ket: 'Hari Minggu', bg: '#ffffff', fg: '#ff0000', jenis: 'libur' },
+  { k: 'HBN', ket: 'Hari Besar Nasional', bg: '#c00000', fg: '#ffffff', jenis: 'libur' },
+  { k: 'HLU', ket: 'Hari Libur Umum', bg: '#c00000', fg: '#ffffff', jenis: 'libur' },
+  { k: 'HLN', ket: 'Hari Libur Nasional', bg: '#ff0000', fg: '#ffffff', jenis: 'libur' },
+  { k: 'LS 1', ket: 'Libur Semester I', bg: '#0070c0', fg: '#ffffff', jenis: 'libur' },
+  { k: 'LATP', ket: 'Libur Akhir Tahun Pelajaran', bg: '#e46c0a', fg: '#ffffff', jenis: 'libur' },
+  { k: 'CB', ket: 'Cuti Bersama', bg: '#ffc000', fg: '#000000', jenis: 'libur' },
+  { k: 'TKA SD', ket: 'Asesmen Nasional SD', bg: '#558ed5', fg: '#000000', jenis: 'belajar' },
+  { k: 'MPLS', ket: 'Masa Pengenalan Lingkungan Sekolah', bg: '#d99694', fg: '#000000', jenis: 'sekolah' },
+  { k: 'LR', ket: 'Libur Ramadhan', bg: '#fbd4b4', fg: '#000000', jenis: 'libur' },
+  { k: 'SAS 1', ket: 'Sumatif Akhir Semester 1 bagi guru yang membutuhkan', bg: '#00b050', fg: '#000000', jenis: 'belajar' },
+  { k: 'SAS 2', ket: 'Sumatif Akhir Semester 2 bagi guru yang membutuhkan', bg: '#00b050', fg: '#000000', jenis: 'belajar' },
+  { k: 'KL', ket: 'Perkiraan Pengumuman Kelulusan SD/MI, SMP/MTs', bg: '#93cddd', fg: '#ff0000', jenis: 'sekolah' },
+  { k: 'AS1', ket: 'Awal Semester 1', bg: '#e5e0ec', fg: '#000000', jenis: 'belajar' },
+  { k: 'AS2', ket: 'Awal Semester 2', bg: '#ffffff', fg: '#000000', jenis: 'belajar' },
+  { k: 'LIF', ket: 'Libur Idul Fitri', bg: '#92d050', fg: '#000000', jenis: 'libur' },
+  { k: 'HGN', ket: 'Hari Guru Nasional 25 November', bg: '#ffff00', fg: '#000000', jenis: 'sekolah' },
+  { k: 'HPN', ket: 'Hari Pendidikan Nasional 2 Mei', bg: '#ffff00', fg: '#000000', jenis: 'sekolah' },
+  { k: 'PR1', ket: 'Pembagian Rapor Semester 1', bg: '#ffffff', fg: '#000000', jenis: 'sekolah' },
+  { k: 'PR2', ket: 'Pembagian Rapor Semester 2', bg: '#ffffff', fg: '#000000', jenis: 'sekolah' },
+  { k: 'TKA SMP', ket: 'Asesmen Nasional SMP', bg: '#558ed5', fg: '#000000', jenis: 'belajar' },
+  // kode kegiatan yang tidak dicantumkan di KETERANGAN (tulisannya langsung di kalender, mis. "Porseni/Gebyar Siswa")
+  { k: 'KEG', ket: 'Kegiatan sekolah (lomba, gebyar, porseni)', bg: '#ebf1de', fg: '#000000', jenis: 'sekolah', sembunyi: true },
+  { k: 'GAS', ket: 'Gebyar Agustus Semangat', bg: '#b7dee8', fg: '#000000', jenis: 'sekolah', sembunyi: true },
+  { k: 'SAF', ket: 'Sumatif Akhir Fase', bg: '#ebf1de', fg: '#000000', jenis: 'belajar', sembunyi: true },
+  { k: 'AWAL', ket: 'Awal sekolah tahun pelajaran berikutnya', bg: '#ffffff', fg: '#000000', jenis: 'belajar', sembunyi: true }
+];
+const kdKop1 = (s = D.sekolah || {}) => {
+  const k = String(s.kabupaten || '').trim(); if (!k) return '';
+  const m = k.match(/^(kab(upaten)?\.?|kota)\s*(.*)$/i);
+  return ('PEMERINTAH ' + (m ? (/^kota/i.test(m[1]) ? 'KOTA ' : 'KABUPATEN ') + m[3] : k)).toUpperCase();
+};
+const KD_TEKS = () => ({ kop1: kdKop1(), kop2: 'DINAS PENDIDIKAN', judul: '', catatan: '', kaki: '', ttd_tempat: '' });
+/* Contoh terlampir: KALDIK Kabupaten Majene 2026/2027 (kode, mulai, selesai, tulisan di kalender, keterangan libur, teks tanggal) */
+const KD_CONTOH = { '2026/2027': {
+  keg: [
+    ['LATP', '2026-07-01', '2026-07-11'], ['MPLS', '2026-07-13', '2026-07-18'],
+    ['GAS', '2026-08-10', '2026-08-15', 'Gebyar Agustus Semangat'],
+    ['HLN', '2026-08-17', '2026-08-17', '', 'Proklamasi Kemerdekaan RI'], ['HLN', '2026-08-25', '2026-08-25', '', 'Maulid Nabi Muhammad SAW'],
+    ['HGN', '2026-11-25', '2026-11-25'],
+    ['SAS 1', '2026-12-01', '2026-12-07', 'SAS-1'], ['KEG', '2026-12-08', '2026-12-18', 'Porseni/Gebyar Siswa'], ['PR1', '2026-12-19', '2026-12-19'],
+    ['LS 1', '2026-12-21', '2027-01-02', 'LS 1', 'Libur Akhir Semester 1', '21-31 Des. 2026 & 2 Jan 2027'],
+    ['CB', '2026-12-24', '2026-12-24', '', 'Cuti Bersama Hari Raya Natal'], ['HLN', '2026-12-25', '2026-12-25', '', 'Hari Raya Natal'],
+    ['HLN', '2027-01-01', '2027-01-01', '', 'Tahun Baru Masehi'], ['CB', '2027-01-04', '2027-01-04'],
+    ['HLN', '2027-01-05', '2027-01-05', '', "Isra' Mi'raj Nabi Muhammad SAW"], ['AS2', '2027-01-06', '2027-01-06'],
+    ['HLN', '2027-02-06', '2027-02-06', '', 'Tahun Baru Imlek'], ['LR', '2027-02-08', '2027-02-13', '', 'Libur Ramadhan', '8 - 13 Feb 2027'],
+    ['CB', '2027-03-08', '2027-03-08'], ['HLN', '2027-03-09', '2027-03-09', '', 'Hari Raya Nyepi'],
+    ['HLN', '2027-03-10', '2027-03-11', '', 'Hari Raya Idul Fitri 1448H'], ['CB', '2027-03-12', '2027-03-12'],
+    ['LIF', '2027-03-13', '2027-03-20'], ['HLN', '2027-03-26', '2027-03-26', '', 'Wafat Isa Almasih'],
+    ['TKA SMP', '2027-04-05', '2027-04-08'], ['TKA SMP', '2027-04-12', '2027-04-15'], ['TKA SD', '2027-04-19', '2027-04-22'], ['TKA SD', '2027-04-26', '2027-04-29'],
+    ['HLN', '2027-05-01', '2027-05-01', '', 'Hari Buruh'], ['HPN', '2027-05-02', '2027-05-02'],
+    ['HLN', '2027-05-06', '2027-05-06', '', 'Kenaikan Isa Almasih'], ['CB', '2027-05-07', '2027-05-07'],
+    ['HLN', '2027-05-17', '2027-05-17', '', 'Hari Raya Idul Adha 1448H'], ['CB', '2027-05-18', '2027-05-18'],
+    ['HLN', '2027-05-20', '2027-05-20', '', 'Hari Raya Waisak'], ['SAF', '2027-05-24', '2027-05-29', 'SUMATIF AKHIR FASE'],
+    ['HLN', '2027-06-01', '2027-06-01', '', 'Hari Lahir Pancasila'], ['SAS 2', '2027-06-07', '2027-06-12', 'SAS-2'],
+    ['KEG', '2027-06-14', '2027-06-18', 'Gebyar'], ['HLN', '2027-06-16', '2027-06-16', '', 'Tahun Baru Hijriah 1449 H', '6 Juni 2027'],
+    ['PR2', '2027-06-19', '2027-06-19'], ['KEG', '2027-06-21', '2027-06-25', 'Porseni/Gebyar Siswa'], ['PR2', '2027-06-26', '2027-06-26'],
+    ['LATP', '2027-06-28', '2027-07-10', 'LATP', 'Libur Akhir Tahun Pelajaran', '28 Juni-10 Juli 2027'],
+    ['AWAL', '2027-07-12', '2027-07-17', 'AWAL SEKOLAH TAPEL 2027-2028']
+  ],
+  ket: { HGN: 'Hari Guru Nasional 25 November 2026', HPN: 'Hari Pendidikan Nasional 2 Mei 2027' },
+  ubah: { '2026-12': { heb: 5 }, '2027-05': { minggu: 4 }, '2027-06': { hes: 19 } },
+  teks: {
+    kop1: 'PEMERINTAH KABUPATEN MAJENE', kop2: 'DINAS PENDIDIKAN DAN PEMUDA OLAHRAGA',
+    catatan: 'Mohon sekolah tidak mengikuti kegiatan yang dilaksanakan instansi lain tanpa rekomendasi Disdikpora, agar siswa tidak kehilangan hak belajar.',
+    kaki: '* Bagi guru yang membutuhkan.\n** Kegiatan lomba dan atau kegiatan membangun semangat mengisi kemerdekaan dalam rangka HUT RI tingkat sekolah dan kegiatan lain di luar sekolah.\n*** Kegiatan lomba atau kegiatan aksi nyata siswa dalam mengembangkan minat bakatnya.',
+    ttd_tempat: 'Majene, 25 Juni 2026'
+  }
+} };
+function kdContoh(tahun) {
+  const C = KD_CONTOH[tahun], d = { kode: KD_KODE(), keg: [], ubah: {}, teks: KD_TEKS() };
+  if (!C) return d;
+  d.kode.forEach(k => { if (C.ket[k.k]) k.ket = C.ket[k.k]; });
+  d.keg = C.keg.map(([kode, mulai, selesai, label = '', ket = '', ket_tgl = '']) => ({ id: uid(), kode, mulai, selesai, label, ket, ket_tgl }));
+  d.ubah = JSON.parse(JSON.stringify(C.ubah));
+  const s = D.sekolah || {};
+  d.teks = { ...d.teks, ...C.teks, kop1: kdKop1(s) || C.teks.kop1, ttd_tempat: `${kotaTtd(s) || 'Majene'}, 25 Juni 2026` };
+  return d;
+}
+function kdNorm(d) {
+  d = d && typeof d === 'object' ? JSON.parse(JSON.stringify(d)) : {};
+  if (!Array.isArray(d.kode) || !d.kode.length) d.kode = KD_KODE();
+  if (!d.kode.some(x => x.k === 'MG')) d.kode.unshift(KD_KODE()[0]);
+  d.keg = (Array.isArray(d.keg) ? d.keg : []).filter(x => x && x.mulai && x.kode).map(x => ({ ...x, id: x.id || uid(), selesai: x.selesai || x.mulai }));
+  d.ubah = d.ubah && typeof d.ubah === 'object' ? d.ubah : {};
+  d.teks = { ...KD_TEKS(), ...(d.teks || {}) };
+  return d;
+}
+const kdThn = t => String(t || '').replace('/', '-');
+const kdTglPanjang = s => { const d = pd(s); return `${d.getDate()} ${BLN[d.getMonth()]} ${d.getFullYear()}`; };
+function kdRentang(a, b) {   // 17 Agustus 2026 · 10-11 Maret 2027 · 28 Juni-10 Juli 2027 · 21 Desember 2026-2 Januari 2027
+  if (!b || a === b) return kdTglPanjang(a);
+  const x = pd(a), y = pd(b);
+  if (x.getFullYear() !== y.getFullYear()) return `${kdTglPanjang(a)}-${kdTglPanjang(b)}`;
+  if (x.getMonth() === y.getMonth()) return `${x.getDate()}-${y.getDate()} ${BLN[y.getMonth()]} ${y.getFullYear()}`;
+  return `${x.getDate()} ${BLN[x.getMonth()]}-${y.getDate()} ${BLN[y.getMonth()]} ${y.getFullYear()}`;
+}
+const kdBulan = tahun => { const y = parseInt(tahun, 10); return Array.from({ length: 13 }, (_, i) => { const m = (6 + i) % 12, yy = y + (6 + i >= 12 ? 1 : 0); return { y: yy, m, key: `${yy}-${pad(m + 1)}`, n: new Date(yy, m + 1, 0).getDate(), lbl: `${BLN[m].toUpperCase()} ${String(yy).slice(2)}` }; }); };
+const kdLen = e => Math.round((pd(e.selesai || e.mulai) - pd(e.mulai)) / 864e5) + 1;
+/* Hitung isi kalender: tampilan tiap tanggal + HES/HEB/minggu. Aturan:
+   • yang tampil: kegiatan 1 hari > Minggu (MG) > kegiatan beberapa hari (yang terpendek);
+   • libur bila Minggu atau ada kegiatan berjenis libur; HES = bukan libur; HEB = HES tanpa kegiatan berjenis "sekolah";
+   • minggu efektif = HEB / 6 dibulatkan; bulan ke-13 (Juli tahun berikutnya) tidak dihitung; angka manual per bulan menggantikan hasil otomatis. */
+function kdHitung(d, tahun) {
+  const kode = new Map(d.kode.map(x => [x.k, x])), byDate = new Map();
+  d.keg.forEach(e => { for (let t = pd(e.mulai), z = pd(e.selesai || e.mulai), n = 0; t <= z && n < 400; t.setDate(t.getDate() + 1), n++) { const k = dstr(t); if (!byDate.has(k)) byDate.set(k, []); byDate.get(k).push(e); } });
+  const jenis = e => (kode.get(e.kode) || {}).jenis || 'sekolah';
+  const rows = kdBulan(tahun).map((b, bi) => {
+    const days = []; let hes = 0, heb = 0;
+    for (let dd = 1; dd <= 31; dd++) {
+      if (dd > b.n) { days.push({ x: true }); continue; }
+      const ds = `${b.key}-${pad(dd)}`, sun = new Date(b.y, b.m, dd).getDay() === 0, evs = byDate.get(ds) || [];
+      const single = evs.filter(e => kdLen(e) === 1), multi = evs.filter(e => kdLen(e) > 1).sort((p, q) => kdLen(p) - kdLen(q));
+      const top = single[0] || (sun ? null : multi[0]) || null, libur = sun || evs.some(e => jenis(e) === 'libur');
+      if (!libur) { hes++; if (!evs.some(e => jenis(e) === 'sekolah')) heb++; }
+      days.push({ ds, dd, sun, top, evs, libur });
+    }
+    const auto = bi < 12 ? { hes, heb, minggu: Math.round(heb / 6) } : { hes: 0, heb: 0, minggu: 0 };
+    const o = d.ubah[b.key] || {}, v = k => o[k] != null && o[k] !== '' && !isNaN(o[k]) ? Number(o[k]) : auto[k];
+    return { ...b, bi, days, auto, hes: v('hes'), heb: v('heb'), minggu: v('minggu') };
+  });
+  const tot = x => ({ hes: x.reduce((s, r) => s + r.hes, 0), heb: x.reduce((s, r) => s + r.heb, 0), minggu: x.reduce((s, r) => s + r.minggu, 0) });
+  return { rows, kode, ganjil: tot(rows.slice(0, 6)), genap: tot(rows.slice(6)), total: tot(rows) };
+}
+const kdUk = (t, span = 1) => { const n = String(t).length / span; return n <= 3.2 ? '' : n <= 4.6 ? ' k1' : n <= 6 ? ' k2' : ' k3'; };
+function kdBaris(r, H, edit) {
+  const mg = H.kode.get('MG') || KD_KODE()[0], sty = k => `background:${k.bg || '#fff'};color:${k.fg || '#000'}`;
+  const one = c => {
+    if (c.x) return '<td class="kd-x"></td>';
+    const at = edit ? ` data-act="kdHari" data-d="${c.ds}"` : '';
+    if (c.top) { const k = H.kode.get(c.top.kode) || {}; return `<td class="kd-c${kdUk(c.top.kode)}" style="${sty(k)}"${at}${edit ? ` data-ev="${c.top.id}"` : ''} title="${esc(c.top.label || k.ket || c.top.kode)}">${esc(c.top.kode)}</td>`; }
+    if (c.sun) return `<td class="kd-c" style="${sty(mg)}"${at}>${esc(mg.k)}</td>`;
+    return `<td${at}></td>`;
+  };
+  let out = '', i = 0;
+  while (i < 31) {
+    const c = r.days[i];
+    if (c.x || !c.top || kdLen(c.top) === 1) { out += one(c); i++; continue; }
+    let j = i + 1; while (j < 31 && !r.days[j].x && r.days[j].top === c.top) j++;
+    const span = j - i, e = c.top, k = H.kode.get(e.kode) || {}, txt = e.label || e.kode;
+    if (span > 1 && (e.label || span >= 3)) out += `<td class="kd-c${kdUk(txt, span)}" colspan="${span}" style="${sty(k)}"${edit ? ` data-act="kdHari" data-d="${c.ds}" data-ev="${e.id}"` : ''} title="${esc(e.label || k.ket || e.kode)}">${esc(txt)}</td>`;
+    else for (let q = i; q < j; q++) out += one(r.days[q]);
+    i = j;
+  }
+  return out;
+}
+/* Satu lembar kalender (dipakai di layar & saat cetak); ukuran memakai em agar bisa diperkecil satu halaman */
+function kdSheet(K, H, opt = {}) {
+  const d = K.data, t = d.teks, s = D.sekolah || {}, img = opt.img || {}, edit = !!opt.edit;
+  const judul = t.judul || `KALENDER PENDIDIKAN TAHUN PELAJARAN ${kdThn(K.tahun)}`;
+  const kop = [t.kop1, t.kop2, (s.nama_sekolah || '').toUpperCase()].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('');
+  const alamat = [s.alamat, s.kabupaten || s.kota].filter(Boolean).join(', ');
+  const tot = (lbl, x, cls) => `<tr class="${cls}"><td colspan="33">${esc(lbl)}</td><td>${x.hes}</td><td>${x.heb}</td><td>${x.minggu}</td></tr>`;
+  const bulan = r => `<tr><td class="kd-no">${r.bi + 1}</td><td class="kd-bl">${esc(r.lbl)}</td>${kdBaris(r, H, edit)}<td class="kd-n">${r.hes}</td><td class="kd-n">${r.heb}</td><td class="kd-n">${r.minggu}</td></tr>`;
+  const leg = d.kode.filter(k => !k.sembunyi).map(k => `<div class="kd-li"><span class="kd-chip${kdUk(k.k)}" style="background:${k.bg};color:${k.fg}">${esc(k.k)}</span><span>: ${esc(k.ket)}</span></div>`).join('');
+  const kaki = String(t.kaki || '').split('\n').filter(x => x.trim()).map(x => `<div>${esc(x)}</div>`).join('');
+  const libL = d.keg.filter(e => String(e.ket || '').trim()).sort((a, b) => a.mulai < b.mulai ? -1 : a.mulai > b.mulai ? 1 : 0);
+  const lib = libL.map(e => `<div class="kd-lb"><span>${esc(e.ket_tgl || kdRentang(e.mulai, e.selesai))}</span><b>: ${esc(e.ket)}</b></div>`).join(''), libR = Math.max(1, Math.ceil(libL.length / 4));
+  const ttdImg = opt.ttd && img.ttd_kepsek ? `<img class="kd-sg" src="${img.ttd_kepsek}" alt="">` : '', stp = opt.ttd && img.stempel ? `<img class="kd-stp" src="${img.stempel}" alt="">` : '';
+  return `<div class="kd-kop">${img.logo_pemda ? `<img class="kd-logo l" src="${img.logo_pemda}" alt="">` : '<span class="kd-logo l"></span>'}
+    <div class="kd-kt">${kop}${alamat ? `<i>Alamat : ${esc(alamat)}</i>` : ''}</div>${img.logo_kementerian ? `<img class="kd-logo r" src="${img.logo_kementerian}" alt="">` : '<span class="kd-logo r"></span>'}</div>
+  <div class="kd-judul">${esc(judul)}</div>
+  <div class="kd-box"><table class="kd-tb${edit ? ' kd-ed' : ''}"><colgroup><col style="width:2.4%"><col style="width:7.4%">${'<col style="width:2.45%">'.repeat(31)}<col style="width:4%"><col style="width:4.4%"><col style="width:4.85%"></colgroup>
+  <thead><tr><th rowspan="2">NO.</th><th rowspan="2">BULAN</th><th colspan="31" class="kd-tg">T A N G G A L</th><th rowspan="2">HES</th><th colspan="2">Efektif Belajar</th></tr>
+  <tr>${Array.from({ length: 31 }, (_, i) => `<th>${i + 1}</th>`).join('')}<th class="kd-s">HARI</th><th class="kd-s">MINGGU</th></tr></thead>
+  <tbody>${H.rows.slice(0, 6).map(bulan).join('')}${tot('SEMESTER GANJIL', H.ganjil, 'kd-sem')}${H.rows.slice(6).map(bulan).join('')}${tot('SEMESTER GENAP', H.genap, 'kd-sem')}${tot(`TOTAL HES DAN HEB TAHUN PELAJARAN ${kdThn(K.tahun)}`, H.total, 'kd-sem')}</tbody></table>
+  <div class="kd-bawah"><div class="kd-note">${esc(t.catatan || '')}</div>
+    <div class="kd-leg"><b>KETERANGAN :</b><div class="kd-lg">${leg}</div>${kaki ? `<div class="kd-kaki">${kaki}</div>` : ''}</div>
+    <div class="kd-ttd"><div>${esc(t.ttd_tempat || `${kotaTtd(s) || ''}, ${kdTglPanjang(today())}`)}</div><div class="kd-jb">Kepala Sekolah</div><div class="kd-sp">${ttdImg}${stp}</div><b><u>${esc(s.kepala_sekolah || '....................')}</u></b><div>NIP. ${esc(s.nip_kepsek || '-')}</div></div></div>
+  ${lib ? `<div class="kd-lib"><b>KETERANGAN LIBUR :</b><div class="kd-lg2" style="grid-template-rows:repeat(${libR},auto)">${lib}</div></div>` : ''}</div>`;
+}
+const KD_CSS = `.kd-sheet{font-family:'Arial Narrow','Liberation Sans Narrow','Nimbus Sans Narrow','Roboto Condensed',Arial,sans-serif;font-stretch:condensed;color:#000;background:#fff;line-height:1.15}
+.kd-sheet *{box-sizing:border-box}
+.kd-kop{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:0 9% .35em;border-bottom:.18em solid #000}
+.kd-logo{width:6.4em;height:6.4em;object-fit:contain;flex:none}.kd-kt{text-align:center;font-weight:700;font-size:1.55em;line-height:1.12}
+.kd-kt i{display:block;font-size:.62em;margin-top:.2em}
+.kd-judul{text-align:center;font-weight:700;font-size:1.55em;margin:.55em 0 .45em}
+.kd-box{border:.14em solid #000}
+.kd-tb{width:100%;border-collapse:collapse;table-layout:fixed}
+.kd-tb th,.kd-tb td{border:.08em solid #000;text-align:center;padding:0;height:1.95em;font-size:1em;font-weight:700;white-space:nowrap;overflow:hidden}
+.kd-tb thead th{background:#93cddd;font-size:1.18em;height:1.7em}.kd-tb thead th.kd-s{font-size:.95em}.kd-tb thead .kd-tg{letter-spacing:.35em}
+.kd-tb td.kd-no,.kd-tb td.kd-bl,.kd-tb td.kd-n{background:#93cddd}.kd-tb td.kd-bl{text-align:left;padding-left:.3em;font-size:1.05em}
+.kd-tb td.kd-n{font-size:1.05em}.kd-tb td.kd-x{background:#7f7f7f}
+.kd-tb td.k1{font-size:.84em}.kd-tb td.k2{font-size:.74em}.kd-tb td.k3{font-size:.66em}
+.kd-tb tr.kd-sem td{background:#93cddd;font-size:1.25em;height:1.65em}
+.kd-ed td[data-d]{cursor:pointer}.kd-ed td[data-d]:hover{outline:.16em solid #6b52d1;outline-offset:-.16em}
+.kd-bawah{display:grid;grid-template-columns:11.6% 1fr 21%;border-top:.14em solid #000}
+.kd-note{background:#93cddd;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center;padding:.6em .4em;font-size:1.08em;border-right:.08em solid #000}
+.kd-leg{padding:.45em .5em .5em}.kd-leg>b{font-size:1.05em}
+.kd-lg{display:grid;grid-template-rows:repeat(8,auto);grid-auto-flow:column;grid-auto-columns:auto;column-gap:1.6em;row-gap:.22em;margin-top:.25em}
+.kd-li{display:flex;align-items:center;gap:.35em;font-weight:700;font-size:.95em;line-height:1.1}.kd-li .kd-chip{flex:none}
+.kd-chip{display:inline-grid;place-items:center;min-width:2.6em;height:1.45em;padding:0 .2em;border:.08em solid #000;font-weight:700}.kd-chip.k1,.kd-chip.k2,.kd-chip.k3{min-width:4em;font-size:.92em}
+.kd-kaki{margin-top:.45em;font-size:.95em;line-height:1.35}
+.kd-ttd{padding:1.6em .6em .5em;font-size:1.2em;line-height:1.45}.kd-ttd .kd-jb{margin-top:.6em}
+.kd-sp{position:relative;height:4.4em}.kd-sg{position:absolute;left:0;top:.2em;height:4em;max-width:80%;object-fit:contain}.kd-stp{position:absolute;left:-1.2em;top:-.4em;height:5em;opacity:.9}
+.kd-lib{border-top:.14em solid #000;padding:.4em .5em .6em}.kd-lib>b{font-size:1.05em}
+.kd-lg2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:column;column-gap:1.4em;row-gap:.2em;margin-top:.3em}
+.kd-lb{display:grid;grid-template-columns:44% 1fr;font-size:1.02em;align-items:baseline}.kd-lb span{font-size:.92em}`;
+let KD_SET = null;
+const kdSet = () => { if (!KD_SET) { try { KD_SET = JSON.parse(localStorage.getItem('ag_kaldik') || '{}'); } catch (e) { KD_SET = {}; } } return { kertas: 'A4', ttd: false, ...KD_SET }; };
+const kdLogo = () => berkasLoad(['logo_pemda', 'logo_kementerian', 'ttd_kepsek', 'stempel']).catch(e => { console.warn('berkas:', e); return {}; });
+async function kdMuat(tahun) {
+  const [r] = await dbList('kalender_pendidikan', { f: [['tahun', 'eq', tahun]] });
+  return r ? { id: r.id, tahun, data: kdNorm(r.data) } : null;
+}
+async function kdSimpan(K, pesan) {
+  const row = { tahun: K.tahun, data: K.data, updated_at: new Date().toISOString() };
+  if (K.id) await dbUpdate('kalender_pendidikan', K.id, row);
+  else { const [x] = await dbInsert('kalender_pendidikan', [row]); K.id = x && x.id; }
+  if (pesan) toast(pesan);
+}
+const kdTahunList = () => [...new Set((D.tahun_ajaran || []).map(t => t.tahun).filter(Boolean))].sort().reverse();
+PAGES.kaldik = {
+  async render() {
+    const adm = isAdmin(), s = S.kd, list = kdTahunList(), ta = taAktif();
+    if (!s.tahun || !list.includes(s.tahun)) s.tahun = (ta && ta.tahun) || list[0] || '';
+    if (!adm) s.tab = 'kalender';
+    const pilih = list.length ? `<select class="inp" data-ch="kdTahun" aria-label="Tahun pelajaran">${list.map(x => `<option value="${esc(x)}" ${x === s.tahun ? 'selected' : ''}>TP ${esc(x)}</option>`).join('')}</select>` : '';
+    if (!s.tahun) return phead('Kalender Pendidikan', '', '') + `<div class="card">${empty('cal', 'Belum ada tahun ajaran', adm ? 'Tambahkan tahun ajaran di Pengaturan terlebih dahulu.' : 'Admin belum mengatur tahun ajaran.')}</div>`;
+    const [K, img] = await Promise.all([kdMuat(s.tahun), kdLogo()]); S._kd = K;
+    const acts = `${pilih}${K ? `<button class="btn pri" data-act="kdCetak">${ic('print', 16)} Cetak</button>` : ''}`;
+    if (!K) return phead('Kalender Pendidikan', `Tahun Pelajaran ${esc(s.tahun)}`, acts) + `<div class="card">${empty('cal', `Kalender pendidikan TP ${esc(s.tahun)} belum dibuat`, adm ? 'Mulai dari contoh terlampir atau kalender kosong (hanya hari Minggu), lalu tambahkan kegiatan & hari libur.' : 'Admin sekolah belum membuat kalender pendidikan untuk tahun pelajaran ini.')}
+      ${adm ? `<div class="toolbar" style="justify-content:center;margin-top:14px">${KD_CONTOH[s.tahun] ? `<button class="btn pri" data-act="kdBuat" data-m="contoh">${ic('file', 16)} Pakai contoh KALDIK Majene ${esc(s.tahun)}</button>` : ''}<button class="btn" data-act="kdBuat" data-m="kosong">${ic('plus', 16)} Buat kalender kosong</button></div>` : ''}</div>`;
+    const H = kdHitung(K.data, K.tahun), tabs = [['kalender', 'Kalender'], ['kegiatan', 'Kegiatan & Libur'], ['kode', 'Kode & Warna'], ['teks', 'Teks & Angka']];
+    let body;
+    if (s.tab === 'kegiatan') body = kdTabKegiatan(K);
+    else if (s.tab === 'kode') body = kdTabKode(K);
+    else if (s.tab === 'teks') body = kdTabTeks(K, H);
+    else body = `<div class="kd-sum"><span>HES setahun <b>${H.total.hes}</b> hari</span><span>Efektif belajar <b>${H.total.heb}</b> hari / <b>${H.total.minggu}</b> minggu</span><span>Semester Ganjil <b>${H.ganjil.heb}</b> · Genap <b>${H.genap.heb}</b> hari belajar</span>${adm ? `<span class="sp"></span><button class="btn sm" data-act="kdKeg">${ic('plus', 15)} Tambah kegiatan / libur</button>` : ''}</div>
+      ${adm ? '<p class="muted" style="font-size:12.5px;margin:0 0 10px">Klik tanggal untuk menambah kegiatan, atau klik kotak berwarna untuk mengubahnya.</p>' : ''}
+      <div class="kd-wrap"><div class="kd-sheet kd-layar">${kdSheet(K, H, { img, edit: adm })}</div></div>`;
+    return phead('Kalender Pendidikan', `Tahun Pelajaran ${esc(K.tahun)}`, acts) + `<style>${KD_CSS}</style>`
+      + (adm ? `<div class="tabs">${tabs.map(([v, l]) => `<button class="tab ${s.tab === v ? 'on' : ''}" data-act="tab" data-p="kd.tab" data-v="${v}">${l}</button>`).join('')}</div>` : '')
+      + `<div class="card">${body}</div>`;
+  }
+};
+function kdTabKegiatan(K) {
+  const d = K.data, kode = new Map(d.kode.map(x => [x.k, x])), L = d.keg.slice().sort((a, b) => a.mulai < b.mulai ? -1 : a.mulai > b.mulai ? 1 : kdLen(b) - kdLen(a));
+  const chip = k => { const x = kode.get(k) || {}; return `<span class="kd-mini" style="background:${x.bg || '#eee'};color:${x.fg || '#000'}">${esc(k)}</span>`; };
+  return `<div class="toolbar" style="margin:0 0 12px"><span class="muted" style="font-size:13px">${L.length} kegiatan & hari libur. Hari Minggu otomatis ditandai MG.</span><span class="sp"></span><button class="btn pri" data-act="kdKeg">${ic('plus', 16)} Tambah</button></div>
+  ${L.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Kode</th><th>Tulisan di kalender</th><th>Keterangan libur</th><th></th></tr></thead><tbody>${L.map(e => `<tr><td style="white-space:nowrap">${esc(kdRentang(e.mulai, e.selesai))}<small class="muted" style="display:block">${kdLen(e)} hari</small></td><td>${chip(e.kode)}</td><td>${esc(e.label || '-')}</td><td>${e.ket ? `${esc(e.ket)}${e.ket_tgl ? `<small class="muted" style="display:block">${esc(e.ket_tgl)}</small>` : ''}` : '<span class="muted">-</span>'}</td><td class="r"><button class="ib" data-act="kdKeg" data-id="${e.id}" title="Ubah">${ic('edit', 16)}</button><button class="ib bad" data-act="kdKegDel" data-id="${e.id}" title="Hapus">${ic('trash', 16)}</button></td></tr>`).join('')}</tbody></table></div>` : empty('cal', 'Belum ada kegiatan', 'Tambahkan kegiatan sekolah dan hari libur.')}`;
+}
+function kdTabKode(K) {
+  const d = K.data, pakai = k => d.keg.filter(e => e.kode === k).length, jn = Object.fromEntries(KD_JENIS);
+  return `<div class="toolbar" style="margin:0 0 12px"><span class="muted" style="font-size:13px">Kode menentukan warna di kalender dan cara hitung hari efektif.</span><span class="sp"></span><button class="btn pri" data-act="kdKode">${ic('plus', 16)} Tambah kode</button></div>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kode</th><th>Keterangan</th><th>Dihitung sebagai</th><th class="c">Dipakai</th><th></th></tr></thead><tbody>${d.kode.map((k, i) => `<tr><td><span class="kd-mini" style="background:${k.bg};color:${k.fg}">${esc(k.k)}</span></td><td>${esc(k.ket)}${k.sembunyi ? '<small class="muted" style="display:block">tidak dicantumkan di KETERANGAN</small>' : ''}</td><td style="font-size:12.5px">${esc(jn[k.jenis] || k.jenis)}</td><td class="c">${k.k === 'MG' ? 'otomatis' : pakai(k.k)}</td><td class="r"><button class="ib" data-act="kdKode" data-i="${i}" title="Ubah">${ic('edit', 16)}</button>${k.k === 'MG' ? '' : `<button class="ib bad" data-act="kdKodeDel" data-i="${i}" title="Hapus">${ic('trash', 16)}</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function kdTabTeks(K, H) {
+  const t = K.data.teks, s = D.sekolah || {}, inp = (k, l, ph = '', area) => `<div class="fld ${area ? 'full' : ''}"><label>${l}</label>${area ? `<textarea name="${k}" rows="3" placeholder="${esc(ph)}">${esc(t[k] || '')}</textarea>` : `<input name="${k}" value="${esc(t[k] || '')}" placeholder="${esc(ph)}">`}</div>`;
+  const num = (r, k) => `<input type="number" min="0" max="31" name="o_${r.key}_${k}" value="${esc((K.data.ubah[r.key] || {})[k] ?? '')}" placeholder="${r.auto[k]}" style="width:78px">`;
+  return `<form data-form="kdTeks"><div class="frm">
+    ${inp('kop1', 'Kop baris 1', 'mis. PEMERINTAH KABUPATEN MAJENE')}${inp('kop2', 'Kop baris 2', 'mis. DINAS PENDIDIKAN DAN PEMUDA OLAHRAGA')}
+    ${inp('judul', 'Judul', `KALENDER PENDIDIKAN TAHUN PELAJARAN ${kdThn(K.tahun)}`)}${inp('ttd_tempat', 'Tempat & tanggal tanda tangan', `${kotaTtd(s) || 'Kota'}, ${kdTglPanjang(today())}`)}
+    ${inp('catatan', 'Catatan (kolom kiri bawah)', 'mis. Mohon sekolah tidak mengikuti kegiatan …', 1)}${inp('kaki', 'Catatan kaki (satu baris per catatan)', '* Bagi guru yang membutuhkan.', 1)}</div>
+    <p class="muted" style="font-size:12.5px;margin:4px 0 12px">Nama sekolah, alamat, kepala sekolah & NIP diambil dari Pengaturan → Profil Sekolah; logo kiri = logo atas sampul, logo kanan = logo bawah sampul.</p>
+    <h3 style="color:var(--ink);margin:6px 0 4px">Angka per bulan</h3>
+    <p class="muted" style="font-size:12.5px;margin:0 0 10px">Kosongkan = dihitung otomatis (angka abu-abu). Isi bila harus sama dengan angka dari Dinas. HES = hari efektif sekolah, HEB = hari efektif belajar.</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Bulan</th><th>HES</th><th>HEB (hari)</th><th>Minggu efektif</th></tr></thead><tbody>${H.rows.map(r => `<tr><td><b>${esc(r.lbl)}</b>${r.bi === 12 ? '<small class="muted" style="display:block">bulan awal TP berikutnya (tidak dihitung)</small>' : ''}</td><td>${num(r, 'hes')}</td><td>${num(r, 'heb')}</td><td>${num(r, 'minggu')}</td></tr>`).join('')}</tbody></table></div>
+    <div class="toolbar" style="margin-top:14px"><button class="btn pri" type="submit">${ic('check', 16)} Simpan</button></div></form>`;
+}
+CH.kdTahun = el => { S.kd.tahun = el.value; renderView(true); };
+ACT.kdBuat = async el => {
+  if (!isAdmin()) return; const tahun = S.kd.tahun, K = { id: null, tahun, data: el.dataset.m === 'contoh' ? kdContoh(tahun) : kdNorm({}) };
+  try { el.disabled = true; await kdSimpan(K, 'Kalender pendidikan dibuat'); renderView(true); } catch (e) { toastErr(e); el.disabled = false; }
+};
+function kdKegForm(e, tgl) {
+  const K = S._kd; if (!K || !isAdmin()) return;
+  const d = K.data, baru = !e;
+  openForm({ title: baru ? 'Tambah Kegiatan / Hari Libur' : 'Ubah Kegiatan / Hari Libur',
+    note: '<p class="muted" style="font-size:12.5px;margin:10px 0 0">Hari Minggu otomatis bertanda MG. Kegiatan 1 hari (mis. HLN) tampil menimpa kegiatan beberapa hari (mis. LS 1) di tanggal yang sama.</p>',
+    fields: [
+      { k: 'kode', l: 'Kode', t: 'select', req: true, w: 'full', o: d.kode.filter(k => k.k !== 'MG').map(k => ({ v: k.k, l: `${k.k} — ${k.ket}` })) },
+      { k: 'mulai', l: 'Tanggal mulai', t: 'date', req: true }, { k: 'selesai', l: 'Tanggal selesai', t: 'date', ph: 'sama dengan mulai' },
+      { k: 'label', l: 'Tulisan di kalender (opsional)', w: 'full', ph: 'mis. Porseni/Gebyar Siswa — kosongkan untuk memakai kode' },
+      { k: 'ket', l: 'Keterangan libur (opsional)', w: 'full', ph: 'mis. Hari Raya Natal — muncul di daftar KETERANGAN LIBUR' },
+      { k: 'ket_tgl', l: 'Teks tanggal di Keterangan Libur (opsional)', w: 'full', ph: 'otomatis, mis. 21-31 Desember 2026' }
+    ],
+    values: e ? { ...e } : { mulai: tgl || '', selesai: tgl || '' },
+    onSubmit: async v => {
+      const sel = v.selesai || v.mulai, B = kdBulan(K.tahun), a = `${B[0].key}-01`, z = `${B[12].key}-31`;
+      if (sel < v.mulai) throw new Error('Tanggal selesai tidak boleh sebelum tanggal mulai');
+      if (v.mulai < a || sel > z) throw new Error(`Tanggal harus di antara 1 Juli ${B[0].y} dan 31 Juli ${B[12].y}`);
+      const row = { kode: v.kode, mulai: v.mulai, selesai: sel, label: v.label || '', ket: v.ket || '', ket_tgl: v.ket_tgl || '' };
+      if (e) Object.assign(d.keg.find(x => x.id === e.id), row); else d.keg.push({ id: uid(), ...row });
+      await kdSimpan(K, 'Kalender disimpan'); renderView(true);
+    },
+    onDelete: e ? async () => { d.keg = d.keg.filter(x => x.id !== e.id); await kdSimpan(K, 'Kegiatan dihapus'); renderView(true); } : null
+  });
+}
+ACT.kdKeg = el => { const K = S._kd; if (!K) return; kdKegForm(el.dataset.id ? K.data.keg.find(x => x.id === el.dataset.id) : null); };
+ACT.kdHari = el => {
+  const K = S._kd; if (!K || !isAdmin()) return;
+  const e = el.dataset.ev && K.data.keg.find(x => x.id === el.dataset.ev);
+  kdKegForm(e || null, el.dataset.d);
+};
+ACT.kdKegDel = async el => {
+  const K = S._kd; if (!K || !isAdmin()) return; const e = K.data.keg.find(x => x.id === el.dataset.id); if (!e) return;
+  if (!await confirmBox(`Hapus ${e.kode}${e.label ? ' (' + e.label + ')' : ''} — ${kdRentang(e.mulai, e.selesai)}?`)) return;
+  K.data.keg = K.data.keg.filter(x => x.id !== e.id);
+  try { await kdSimpan(K, 'Kegiatan dihapus'); renderView(true); } catch (er) { toastErr(er); }
+};
+ACT.kdKode = el => {
+  const K = S._kd; if (!K || !isAdmin()) return; const d = K.data, i = el.dataset.i != null ? Number(el.dataset.i) : -1, k = d.kode[i], mg = k && k.k === 'MG';
+  openForm({ title: k ? `Ubah Kode ${esc(k.k)}` : 'Tambah Kode',
+    fields: [
+      { k: 'k', l: 'Kode', req: true, ro: mg, ph: 'mis. PTS' }, { k: 'jenis', l: 'Dihitung sebagai', t: 'select', req: true, o: (mg ? KD_JENIS.slice(0, 1) : KD_JENIS).map(([v, l]) => ({ v, l })) },
+      { k: 'ket', l: 'Keterangan', req: true, w: 'full', ph: 'mis. Penilaian Tengah Semester' },
+      { k: 'bg', l: 'Warna kotak', t: 'color' }, { k: 'fg', l: 'Warna tulisan', t: 'color' },
+      { k: 'sembunyi', l: 'Jangan cantumkan di daftar KETERANGAN', t: 'check', w: 'full' }
+    ],
+    values: k ? { ...k } : { jenis: 'sekolah', bg: '#ffffff', fg: '#000000' },
+    onSubmit: async v => {
+      const kode = String(v.k || '').trim().toUpperCase().slice(0, 10);
+      if (!kode) throw new Error('Kode wajib diisi');
+      if (d.kode.some((x, j) => j !== i && x.k.toUpperCase() === kode)) throw new Error(`Kode ${kode} sudah ada`);
+      const row = { k: mg ? 'MG' : kode, ket: v.ket, jenis: mg ? 'libur' : v.jenis, bg: (v.bg || '#ffffff').toLowerCase(), fg: (v.fg || '#000000').toLowerCase(), sembunyi: !!v.sembunyi };
+      if (k) { if (k.k !== row.k) d.keg.forEach(e => { if (e.kode === k.k) e.kode = row.k; }); d.kode[i] = row; } else d.kode.push(row);
+      await kdSimpan(K, 'Kode disimpan'); renderView(true);
+    }
+  });
+};
+ACT.kdKodeDel = async el => {
+  const K = S._kd; if (!K || !isAdmin()) return; const d = K.data, i = Number(el.dataset.i), k = d.kode[i]; if (!k || k.k === 'MG') return;
+  const n = d.keg.filter(e => e.kode === k.k).length;
+  if (n) return toastErr(new Error(`Kode ${k.k} masih dipakai ${n} kegiatan. Ubah atau hapus kegiatannya dulu.`));
+  if (!await confirmBox(`Hapus kode ${k.k}?`)) return;
+  d.kode.splice(i, 1);
+  try { await kdSimpan(K, 'Kode dihapus'); renderView(true); } catch (er) { toastErr(er); }
+};
+FORM.kdTeks = async f => {
+  const K = S._kd; if (!K || !isAdmin()) return; const d = K.data;
+  ['kop1', 'kop2', 'judul', 'ttd_tempat', 'catatan', 'kaki'].forEach(k => { d.teks[k] = String(f.elements[k].value || '').trim(); });
+  const ubah = {};
+  [...f.querySelectorAll('input[name^="o_"]')].forEach(el => { const [, key, k] = el.name.split('_'); const v = el.value.trim(); if (v !== '' && !isNaN(v)) (ubah[key] = ubah[key] || {})[k] = Math.max(0, Math.round(Number(v))); });
+  d.ubah = ubah;
+  try { await kdSimpan(K, 'Teks & angka disimpan'); renderView(true); } catch (e) { toastErr(e); }
+};
+ACT.kdCetak = () => {
+  const o = kdSet();
+  openModal('Cetak Kalender Pendidikan', `<div class="frm">
+    <div class="fld"><label>Ukuran kertas (mendatar)</label><select id="kdKertas"><option value="A4" ${o.kertas === 'A4' ? 'selected' : ''}>A4 (297 × 210 mm)</option><option value="F4" ${o.kertas === 'F4' ? 'selected' : ''}>F4 / Folio (330 × 215 mm)</option></select></div>
+    <div class="fld" style="align-self:end"><label class="sw"><input type="checkbox" id="kdTtd" ${o.ttd ? 'checked' : ''}> Tanda tangan & stempel kepala sekolah</label></div></div>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Satu halaman mendatar; ukuran huruf menyesuaikan otomatis. Pada dialog cetak, matikan <i>Headers and footers</i> dan aktifkan <i>Background graphics</i> agar warna ikut tercetak. Pilih "Simpan sebagai PDF" untuk berkas PDF.</p>
+    <div class="m-f" style="margin-top:16px"><button class="btn" data-act="closeModal">Batal</button><button class="btn pri" data-act="kdPrintGo">${ic('print', 16)} Cetak / Simpan PDF</button></div>`);
+};
+ACT.kdPrintGo = async el => {
+  const K = S._kd; if (!K) return;
+  KD_SET = { kertas: ($('#kdKertas') || {}).value || 'A4', ttd: !!($('#kdTtd') || {}).checked };
+  try { localStorage.setItem('ag_kaldik', JSON.stringify(KD_SET)); } catch (e) { /* abaikan */ }
+  el.disabled = true;
+  try {
+    const o = kdSet(), [W, Hh] = o.kertas === 'F4' ? [330, 215] : [297, 210], M = 7, img = await kdLogo(), H = kdHitung(K.data, K.tahun);
+    const f = document.createElement('iframe'); f.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}mm;height:${Hh}mm;border:0`; document.body.appendChild(f);
+    const d = f.contentWindow.document; d.open();
+    d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Kalender Pendidikan ${esc(K.tahun)}</title><style>@page{size:${W}mm ${Hh}mm;margin:0}html,body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .kd-print{width:${W}mm;height:${Hh - 0.4}mm;padding:${M}mm;box-sizing:border-box;overflow:hidden}${KD_CSS}</style></head><body><div class="kd-print"><div class="kd-sheet" style="font-size:9pt">${kdSheet(K, H, { img, ttd: o.ttd })}</div></div></body></html>`);
+    d.close();
+    await Promise.all([...d.images].map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })));
+    // perkecil huruf sampai satu halaman muat (tinggi isi ≤ tinggi kertas − margin)
+    const sh = d.querySelector('.kd-sheet'), avail = (Hh - 2 * M - 0.6) * 96 / 25.4, muat = fs => { sh.style.fontSize = fs + 'pt'; return sh.scrollHeight <= avail; };
+    let lo = 4.5, hi = 11;
+    for (let n = 0; n < 9; n++) { const m = (lo + hi) / 2; if (muat(m)) lo = m; else hi = m; }
+    muat(lo);
+    closeModal();
+    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toastErr(e); } setTimeout(() => f.remove(), 2000); }, 150);
+  } catch (e) { toastErr(e); el.disabled = false; }
 };
 
 /* ===================== REKAP NILAI SEMUA MAPEL (Buku Nilai & Rapor) =====================
