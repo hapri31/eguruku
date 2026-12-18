@@ -486,7 +486,8 @@
   /* Memuat: isi lama meredup (hanya bila > 90–120 ms), tanpa layar putih */
   #view{transition:opacity .16s ease}#view.memuat{opacity:.5;pointer-events:none;cursor:progress}
   /* Kalender Pendidikan */
-  .kd-wrap{overflow:auto;border-radius:14px;border:1px solid var(--line);background:#fff;padding:14px}
+  .sem-card{margin-bottom:14px}.naik-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:0 0 12px;border-radius:16px;background:#f6f2ff}.naik-row b{display:block;color:var(--ink)}.naik-row small{display:block;color:var(--muted);max-width:640px;line-height:1.5}.naik-acts{display:flex;gap:8px;flex-wrap:wrap}.naik-list{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto;padding-right:4px}.naik-k{border:1px solid var(--line);border-radius:14px;padding:10px 12px}.naik-kh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.naik-kh b{color:var(--ink);min-width:80px}.naik-kh select{margin-left:auto;max-width:230px}.naik-k summary{cursor:pointer;margin-top:8px;font-size:13px}.naik-sis{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px;margin-top:8px}.naik-sis small{display:block;margin-left:26px;font-size:11px}.naik-no{color:var(--bad);font-weight:700}.sem-hd{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:10px}.sem-now small{display:block;font-size:12px;color:var(--muted);font-weight:700}.sem-now b{font-size:18px;color:var(--ink)}.sem-tabs{margin:0}.sem-tabs .tab[disabled]{cursor:default}.sem-li{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;line-height:1.5}
+.kd-wrap{overflow:auto;border-radius:14px;border:1px solid var(--line);background:#fff;padding:14px}
   .kd-layar{font-size:11px;min-width:1040px}.kd-layar .kd-logo{width:5.6em;height:5.6em}
   .kd-sum{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 10px;font-size:13px;color:var(--text)}.kd-sum b{color:var(--ink);font-size:15px}
   .kd-mini{display:inline-grid;place-items:center;min-width:44px;padding:3px 8px;border-radius:8px;border:1px solid rgba(0,0,0,.25);font-weight:800;font-size:12px;white-space:nowrap}
@@ -725,6 +726,9 @@ const M = id => D.mapel.find(m => m.id === id);
 const SW = id => D.siswa.find(s => s.id === id);
 const jamOf = n => D.jam_pelajaran.find(j => j.jam_ke === n);
 const taAktif = () => D.tahun_ajaran.find(t => t.aktif) || D.tahun_ajaran[0];
+// Data kerja disimpan per semester (tahun ajaran + semester): jurnal, daftar hadir, bimbingan, nilai, TP, rapor, analisis soal, kokurikuler
+const taId = () => taAktif()?.id || null;
+const taF = () => { const id = taId(); return id ? [['tahun_ajaran_id', 'eq', id]] : []; };
 const colorIdx = id => Math.max(0, D.kelas.findIndex(k => k.id === id)) % 4;
 const setPath = (obj, path, v) => { const p = path.split('.'); let o = obj; while (p.length > 1) o = o[p.shift()]; o[p[0]] = v; };
 const defMapel = () => (mapelSaya()[0] || {}).id || '';
@@ -874,7 +878,7 @@ const tableHTML = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${esc(
 const MEM = {};
 const CASCADE = {
   kelas: [['kokurikuler', 'kelas_id', 'del'], ['rapor_setting', 'kelas_id', 'del'], ['absensi_harian', 'kelas_id', 'del'], ['analisis_soal', 'kelas_id', 'del'], ['penugasan', 'kelas_id', 'del'], ['jadwal', 'kelas_id', 'del'], ['jurnal', 'kelas_id', 'del'], ['absensi', 'kelas_id', 'del'], ['penilaian', 'kelas_id', 'del'], ['siswa', 'kelas_id', 'null']],
-  tahun_ajaran: [['rapor_catatan', 'tahun_ajaran_id', 'del'], ['kokurikuler', 'tahun_ajaran_id', 'del']],
+  tahun_ajaran: [['rapor_catatan', 'tahun_ajaran_id', 'del'], ['kokurikuler', 'tahun_ajaran_id', 'del'], ...['kelas', 'penilaian', 'analisis_soal', 'rapor_setting', 'jurnal', 'absensi', 'absensi_harian', 'bimbingan'].map(t => [t, 'tahun_ajaran_id', 'null'])],
   kokurikuler: [['kokurikuler_nilai', 'kokurikuler_id', 'del']],
   siswa: [['kokurikuler_nilai', 'siswa_id', 'del'], ['rapor_catatan', 'siswa_id', 'del'], ['rapor_nilai', 'siswa_id', 'del'], ['absensi_harian', 'siswa_id', 'del'], ['analisis_jawaban', 'siswa_id', 'del'], ['absensi', 'siswa_id', 'del'], ['nilai', 'siswa_id', 'del'], ['bimbingan', 'siswa_id', 'del']],
   penilaian: [['nilai', 'penilaian_id', 'del']],
@@ -883,7 +887,7 @@ const CASCADE = {
   pengguna: [['penugasan', 'guru_id', 'del'], ['siswa', 'guru_wali_id', 'null'], ['kelas', 'guru_kelas_id', 'null']],
   mapel: [['rapor_setting', 'mapel_id', 'del'], ['analisis_soal', 'mapel_id', 'del'], ['penugasan', 'mapel_id', 'del'], ['jadwal', 'mapel_id', 'del'], ['jurnal', 'mapel_id', 'del'], ['absensi', 'mapel_id', 'del'], ['penilaian', 'mapel_id', 'del']]
 };
-const UNIQ = { siswa: [['nis']], mapel: [['kode']], jam_pelajaran: [['jam_ke']], jadwal: [['hari', 'jam_ke', 'kelas_id']], penugasan: [['mapel_id', 'kelas_id']], pengguna: [['username']], analisis_jawaban: [['analisis_id', 'siswa_id']], absensi_harian: [['tanggal', 'siswa_id']], rapor_nilai: [['rapor_id', 'siswa_id']], rapor_catatan: [['siswa_id', 'tahun_ajaran_id']], kokurikuler_nilai: [['kokurikuler_id', 'siswa_id']] };
+const UNIQ = { siswa: [['nis']], mapel: [['kode']], jam_pelajaran: [['jam_ke']], jadwal: [['hari', 'jam_ke', 'kelas_id']], penugasan: [['mapel_id', 'kelas_id']], pengguna: [['username']], analisis_jawaban: [['analisis_id', 'siswa_id']], absensi_harian: [['tahun_ajaran_id', 'tanggal', 'siswa_id']], absensi: [['tahun_ajaran_id', 'tanggal', 'kelas_id', 'mapel_id', 'siswa_id']], rapor_nilai: [['rapor_id', 'siswa_id']], rapor_catatan: [['siswa_id', 'tahun_ajaran_id']], kokurikuler_nilai: [['kokurikuler_id', 'siswa_id']] };
 const match = (row, filters) => (filters || []).every(([c, op, v]) => {
   const x = row[c];
   if (op === 'eq') return x === v;
@@ -911,28 +915,31 @@ function pvScope(t, rows, wr = false) {
   if (S.role === 'admin' || !S.role) return rows;
   const me = S.user && S.user.id, mine = (MEM.penugasan || []).filter(p => p.guru_id === me), SI = MEM.siswa || [];
   const punya = (m, k) => mine.some(p => p.mapel_id === m && p.kelas_id === k), ampuK = k => mine.some(p => p.kelas_id === k), wali = x => x.guru_wali_id === me, gk = k => (MEM.kelas || []).some(x => x.id === k && x.guru_kelas_id === me);
+  const RW = MEM.riwayat_kelas || [], anggota = pvAnggota, gkS = sid => SI.some(x => x.id === sid && gk(x.kelas_id)) || RW.some(x => x.siswa_id === sid && gk(x.kelas_id));
   switch (t) {
     case 'pengguna': throw new Error('permission denied for table pengguna');
     case 'mapel': return rows.filter(r => mine.some(p => p.mapel_id === r.id) || (MEM.jadwal || []).some(j => j.mapel_id === r.id && gk(j.kelas_id)) || (MEM.penugasan || []).some(p => p.mapel_id === r.id && gk(p.kelas_id)));
     case 'jadwal': return rows.filter(r => punya(r.mapel_id, r.kelas_id) || gk(r.kelas_id));
     case 'kelas': return rows.filter(r => ampuK(r.id) || r.guru_kelas_id === me || SI.some(x => x.kelas_id === r.id && wali(x)));
-    case 'siswa': return rows.filter(r => wali(r) || ampuK(r.kelas_id) || gk(r.kelas_id));
+    case 'siswa': return rows.filter(r => wali(r) || ampuK(r.kelas_id) || gk(r.kelas_id) || RW.some(x => x.siswa_id === r.id && (ampuK(x.kelas_id) || gk(x.kelas_id))));
+    case 'riwayat_kelas': return rows.filter(r => ampuK(r.kelas_id) || gk(r.kelas_id));
     case 'absensi_harian': return rows.filter(r => gk(r.kelas_id));
     case 'penugasan': return rows.filter(r => r.guru_id === me || gk(r.kelas_id));
-    case 'rapor_catatan': return rows.filter(r => { const x = SI.find(y => y.id === r.siswa_id); return !!x && gk(x.kelas_id); });
+    case 'rapor_catatan': return rows.filter(r => gkS(r.siswa_id));
     case 'kokurikuler': return rows.filter(r => gk(r.kelas_id));
     case 'berkas_sekolah': return rows.filter(r => ['logo_pemda', 'logo_kementerian', 'ttd_kepsek', 'stempel', 'ttd_guru_' + me, 'foto_guru_' + me].includes(r.kunci));
-    case 'kokurikuler_nilai': return rows.filter(r => { const g = (MEM.kokurikuler || []).find(x => x.id === r.kokurikuler_id); return !!g && gk(g.kelas_id) && SI.some(x => x.id === r.siswa_id && x.kelas_id === g.kelas_id); });
-    case 'analisis_jawaban': return rows.filter(r => { const a = (MEM.analisis_soal || []).find(x => x.id === r.analisis_id); return !!a && (punya(a.mapel_id, a.kelas_id) || (rd && gk(a.kelas_id))) && SI.some(x => x.id === r.siswa_id && x.kelas_id === a.kelas_id); });
-    case 'rapor_nilai': return rows.filter(r => { const a = (MEM.rapor_setting || []).find(x => x.id === r.rapor_id); return !!a && (punya(a.mapel_id, a.kelas_id) || (rd && gk(a.kelas_id))) && SI.some(x => x.id === r.siswa_id && x.kelas_id === a.kelas_id); });
+    case 'kokurikuler_nilai': return rows.filter(r => { const g = (MEM.kokurikuler || []).find(x => x.id === r.kokurikuler_id); return !!g && gk(g.kelas_id) && anggota(r.siswa_id, g.kelas_id); });
+    case 'analisis_jawaban': return rows.filter(r => { const a = (MEM.analisis_soal || []).find(x => x.id === r.analisis_id); return !!a && (punya(a.mapel_id, a.kelas_id) || (rd && gk(a.kelas_id))) && anggota(r.siswa_id, a.kelas_id); });
+    case 'rapor_nilai': return rows.filter(r => { const a = (MEM.rapor_setting || []).find(x => x.id === r.rapor_id); return !!a && (punya(a.mapel_id, a.kelas_id) || (rd && gk(a.kelas_id))) && anggota(r.siswa_id, a.kelas_id); });
     case 'jurnal': return rows.filter(r => punya(r.mapel_id, r.kelas_id));
     case 'rapor_setting': case 'analisis_soal': case 'absensi': case 'penilaian': return rows.filter(r => punya(r.mapel_id, r.kelas_id) || (rd && gk(r.kelas_id)));
     case 'nilai': return rows.filter(r => { const p = (MEM.penilaian || []).find(x => x.id === r.penilaian_id); return !!p && (punya(p.mapel_id, p.kelas_id) || (rd && gk(p.kelas_id))); });
-    case 'bimbingan': return rows.filter(r => { const x = SI.find(y => y.id === r.siswa_id); return !!x && (wali(x) || gk(x.kelas_id)); });
+    case 'bimbingan': return rows.filter(r => { const x = SI.find(y => y.id === r.siswa_id); return (!!x && wali(x)) || gkS(r.siswa_id); });
   }
   return rows;
 }
 const pvGK = k => (MEM.kelas || []).some(x => x.id === k && x.guru_kelas_id === (S.user && S.user.id));
+const pvAnggota = (sid, kid) => (MEM.siswa || []).some(x => x.id === sid && x.kelas_id === kid) || (MEM.riwayat_kelas || []).some(x => x.siswa_id === sid && x.kelas_id === kid);
 /* Guru kelas: tambah/ubah murid kelasnya sendiri, hanya kolom SISWA_GK (GRANT INSERT/UPDATE (...) di SQL); hapus murid hanya Admin */
 function pvCols(t, obj) { if (t === 'siswa' && S.role === 'guru' && Object.keys(obj || {}).some(k => !SISWA_GK.includes(k))) throw new Error('permission denied for table siswa'); }
 function pvWriteOK(t, row) {
@@ -949,7 +956,7 @@ function pvWriteOK(t, row) {
   }
   if (!INPUT_T.includes(t)) throw new Error('permission denied for table ' + t);
   if (!row) return;
-  if (!pvScope(t, [row], true).length || ((t === 'absensi' || t === 'absensi_harian') && !(MEM.siswa || []).some(x => x.id === row.siswa_id && x.kelas_id === row.kelas_id)))
+  if (!pvScope(t, [row], true).length || ((t === 'absensi' || t === 'absensi_harian') && !pvAnggota(row.siswa_id, row.kelas_id)))
     throw new Error(`new row violates row-level security policy for table "${t}"`);
 }
 /* ---- Cache baca (pola SWR, standar gas-scale-turbo2):
@@ -1082,8 +1089,10 @@ async function dbFetch(t, o = {}) {
   if (V) out.forEach(r => { delete r[V.parent]; });
   return out;
 }
+// Tahun pelajaran yang sudah ditutup lewat Kenaikan Kelas = arsip: susunan kelasnya dari riwayat, data siswa tidak diubah dari sana
+function arsipCek(t) { if (t === 'siswa' && S.arsip) throw new Error(`Tahun pelajaran ${S.arsip} sudah ditutup lewat Kenaikan Kelas. Data siswa diubah di tahun pelajaran berjalan.`); }
 async function dbInsert(t, rows) {
-  rows = Array.isArray(rows) ? rows : [rows]; QC_EPOCH++;
+  arsipCek(t); rows = Array.isArray(rows) ? rows : [rows]; QC_EPOCH++;
   if (IS_PREVIEW) {
     MEM[t] = MEM[t] || []; const out = [];
     try { for (const r of rows) { pvCols(t, r); pvWriteOK(t, r); chkUniq(t, r); const n = { id: uid(), created_at: new Date().toISOString(), ...r }; MEM[t].push(n); out.push({ ...n }); } }
@@ -1098,7 +1107,7 @@ async function dbInsert(t, rows) {
   qcPatch(t, out); return out;
 }
 async function dbUpdate(t, id, patch) {
-  QC_EPOCH++;
+  arsipCek(t); QC_EPOCH++;
   if (IS_PREVIEW) {
     const r = (MEM[t] || []).find(x => x.id === id); if (!r) { qcDrop(t); throw new Error('Data tidak ditemukan'); }
     try { pvCols(t, patch); pvWriteOK(t, r); pvWriteOK(t, { ...r, ...patch }); chkUniq(t, { ...r, ...patch }, id); } catch (e) { qcDrop(t); throw e; }
@@ -1110,7 +1119,7 @@ async function dbUpdate(t, id, patch) {
   return data && data[0];
 }
 async function dbUpsert(t, rows, conflict) {
-  rows = Array.isArray(rows) ? rows : [rows];
+  arsipCek(t); rows = Array.isArray(rows) ? rows : [rows];
   if (!rows.length) return; QC_EPOCH++;
   if (IS_PREVIEW) {
     MEM[t] = MEM[t] || []; const cols = conflict.split(','), out = [];
@@ -1131,7 +1140,7 @@ async function dbUpsert(t, rows, conflict) {
   qcPatch(t, out);
 }
 async function dbDelete(t, filters) {
-  qcClear();   // hapus bisa berantai (ON DELETE CASCADE) ke tabel lain
+  arsipCek(t); qcClear();   // hapus bisa berantai (ON DELETE CASCADE) ke tabel lain
   if (IS_PREVIEW) {
     pvWriteOK(t, null); const rs = pvScope(t, (MEM[t] || []).filter(r => match(r, filters)));
     if (t === 'berkas_sekolah') rs.forEach(r => pvWriteOK(t, r));
@@ -1165,6 +1174,28 @@ async function dbRpc(name, args) {
       u.nama = args.p_nama; u.nip = args.p_nip || null; if (args.p_password) u.password_hash = args.p_password; return true;
     }
     case 'seed_awal': seedPreview(); return true;
+    case 'proses_kenaikan_kelas': {
+      if (S.role !== 'admin') throw new Error('Hanya Admin yang dapat memproses kenaikan kelas');
+      const RW = MEM.riwayat_kelas = MEM.riwayat_kelas || [], d = new Map((args.p_data || []).map(x => [x.siswa_id, x]));
+      if (!args.p_tahun || !args.p_tahun_baru || args.p_tahun === args.p_tahun_baru) throw new Error('Tahun pelajaran tidak valid');
+      if (RW.some(r => r.tahun === args.p_tahun)) throw new Error(`Kenaikan kelas tahun pelajaran ${args.p_tahun} sudah pernah diproses`);
+      if ([...d.values()].some(x => !['naik', 'tinggal', 'lulus'].includes(x.status) || (x.status === 'naik' && !x.kelas_baru))) throw new Error('Data kenaikan kelas tidak lengkap: murid yang naik harus punya kelas tujuan');
+      const ikut = (MEM.siswa || []).filter(x => x.aktif !== false && x.kelas_id), c = { naik: 0, tinggal: 0, lulus: 0 };
+      ikut.forEach(x => { const st = d.get(x.id)?.status || 'tinggal'; RW.push({ id: uid(), created_at: new Date().toISOString(), tahun: args.p_tahun, siswa_id: x.id, kelas_id: x.kelas_id, status: st }); c[st]++;
+        if (st === 'naik') x.kelas_id = d.get(x.id).kelas_baru; else if (st === 'lulus') Object.assign(x, { aktif: false, kelas_id: null, lulus_tahun: args.p_tahun }); });
+      const TA = MEM.tahun_ajaran; TA.forEach(t => { t.aktif = false; });
+      let t = TA.find(x => x.tahun === args.p_tahun_baru && x.semester === 'Ganjil'); if (!t) TA.push(t = { id: uid(), created_at: new Date().toISOString(), tahun: args.p_tahun_baru, semester: 'Ganjil' }); t.aktif = true;
+      return c;
+    }
+    case 'batal_kenaikan_kelas': {
+      if (S.role !== 'admin') throw new Error('Hanya Admin yang dapat membatalkan kenaikan kelas');
+      const RW = (MEM.riwayat_kelas || []).filter(r => r.tahun === args.p_tahun); let n = 0;
+      RW.forEach(r => { const x = (MEM.siswa || []).find(y => y.id === r.siswa_id); if (x) { n++; Object.assign(x, { kelas_id: r.kelas_id, aktif: true, lulus_tahun: x.lulus_tahun === args.p_tahun ? null : x.lulus_tahun }); } });
+      MEM.riwayat_kelas = (MEM.riwayat_kelas || []).filter(r => r.tahun !== args.p_tahun);
+      const TA = MEM.tahun_ajaran; TA.forEach(t => { t.aktif = false; });
+      let t = TA.find(x => x.tahun === args.p_tahun && x.semester === 'Genap'); if (!t) TA.push(t = { id: uid(), created_at: new Date().toISOString(), tahun: args.p_tahun, semester: 'Genap' }); t.aktif = true;
+      return { kembali: n };
+    }
     case 'guru_nis_terpakai': return S.role === 'guru' ? (MEM.siswa || []).filter(x => x.nis && (args.p_nis || []).includes(x.nis) && !pvGK(x.kelas_id)).map(x => x.nis) : [];
   }
   return null;
@@ -1182,6 +1213,22 @@ async function reload(...ns) {
     if (n === 'kelas') D.kelas.sort(kSort);
     if (n === 'mapel') D.mapel.sort(byUrut);
   }));
+  if (ns.includes('siswa')) await siswaRiwayat();
+}
+/* Tahun pelajaran yang sudah ditutup lewat Kenaikan Kelas: murid ditampilkan di kelas mereka PADA TAHUN ITU (dari riwayat_kelas),
+   sehingga nilai, rapor, dan daftar hadir tahun lama tetap lengkap. Hanya dibaca bila tahun aktif bukan tahun terbaru. */
+async function siswaRiwayat() {
+  S.arsip = null; const ta = taAktif();
+  if (ta && D.tahun_ajaran.some(t => t.tahun > ta.tahun)) {
+    const rw = await dbList('riwayat_kelas', { f: [['tahun', 'eq', ta.tahun]] });
+    if (rw.length) {
+      const m = new Map(rw.map(r => [r.siswa_id, r]));
+      D.siswa = D.siswa.filter(s => m.has(s.id)).map(s => ({ ...s, kelas_id: m.get(s.id).kelas_id, aktif: true, lulus_tahun: null, _rw: m.get(s.id).status }));
+      S.arsip = ta.tahun; return;
+    }
+  }
+  // Guru: hanya murid di kelas yang dia ampu sekarang (murid tahun lalu yang terbaca lewat riwayat tidak ikut ditampilkan)
+  if (S.role === 'guru') { const ks = new Set(D.kelas.map(k => k.id)); D.siswa = D.siswa.filter(s => ks.has(s.kelas_id) || s.guru_wali_id === ME()); }
 }
 
 /* ------------------- Setup database otomatis & data uji ------------------- */
@@ -1256,6 +1303,7 @@ function seedPreview() {
   mk('jurnal', [[-1, k7a, 'Bilangan bulat dan operasinya', 'Ceramah, tanya jawab, latihan soal', '1-2'], [-3, kl[1], 'Pecahan senilai', 'Diskusi kelompok dan presentasi', '2-3'], [-7, k7a, 'Perbandingan', 'Pembelajaran berbasis masalah', '1-2']].map(([off, k, materi, kegiatan, jam_ke]) => ({ tanggal: addDays(t, off), kelas_id: k.id, mapel_id: mtk.id, jam_ke, materi, kegiatan, catatan: 'Siswa antusias mengikuti pembelajaran.' })).concat([{ tanggal: addDays(t, -2), kelas_id: kl[0].id, mapel_id: ipa, jam_ke: '3-4', materi: 'Gaya dan gerak benda', kegiatan: 'Praktikum sederhana dan diskusi', catatan: null }]));
   const w = MEM.siswa.filter(s => s.kelas_id === kl[0].id).slice(0, 4).concat(MEM.siswa.filter(s => s.kelas_id === kl[1].id).slice(0, 1));
   mk('bimbingan', [[0, 'Akademik', 'Kesulitan operasi pecahan', 'Nilai UH 1 di bawah KKM, sering ragu saat mengerjakan soal cerita.', 'Remedial dan latihan tambahan 2x seminggu.', 'Proses', -5], [0, 'Karakter', 'Kedisiplinan', 'Beberapa kali terlambat masuk kelas pada jam pertama.', 'Komunikasi dengan orang tua.', 'Selesai', -9], [1, 'Keterampilan', 'Minat ekstrakurikuler', 'Menunjukkan bakat di bidang seni lukis.', 'Disarankan mengikuti ekskul seni rupa.', 'Baru', -3], [2, 'Akademik', 'Motivasi belajar', 'Perlu dorongan agar aktif bertanya di kelas.', 'Beri tugas presentasi singkat.', 'Proses', -2], [3, 'Karakter', 'Kerja sama', 'Mudah bekerja dalam kelompok dan membantu teman.', 'Dipercaya menjadi ketua kelompok.', 'Selesai', -12]].map(([si, aspek, topik, catatan, tindak_lanjut, status, off]) => ({ siswa_id: w[si].id, tanggal: addDays(t, off), aspek, topik, catatan, tindak_lanjut, status })));
+  ['jurnal', 'absensi', 'absensi_harian', 'bimbingan'].forEach(n => (MEM[n] || []).forEach(r => { r.tahun_ajaran_id = ta.id; }));
   if (KD_CONTOH[ta.tahun]) mk('kalender_pendidikan', [{ tahun: ta.tahun, data: kdContoh(ta.tahun) }]);
 }
 async function autoSetupDatabase() {
@@ -1590,12 +1638,12 @@ async function refreshNotif() {
   try {
     const t = today(), jd = jadwalSaya().filter(j => j.hari === hariIdx(t)), n = [];
     if (isAdmin() && jd.length) {
-      const [jur, abs, har] = await Promise.all([dbList('jurnal', { f: [['tanggal', 'eq', t]] }), dbList('absensi', { f: [['tanggal', 'eq', t]] }), dbList('absensi_harian', { f: [['tanggal', 'eq', t]] })]);
+      const [jur, abs, har] = await Promise.all([dbList('jurnal', { f: [['tanggal', 'eq', t], ...taF()] }), dbList('absensi', { f: [['tanggal', 'eq', t], ...taF()] }), dbList('absensi_harian', { f: [['tanggal', 'eq', t], ...taF()] })]);
       const ses = sessionsOf(hariIdx(t), jur, abs, har), ba = ses.filter(x => !x.absen).length, bj = ses.filter(x => !x.jurnal).length;
       if (ba) n.push({ t: `${ba} sesi hari ini belum ada absensi dari guru`, go: 'absensi' });
       if (bj) n.push({ t: `${bj} sesi hari ini belum ada jurnal dari guru`, go: 'jurnal' });
     } else if (jd.length) {
-      const [jur, abs, har] = await Promise.all([dbList('jurnal', { f: [['tanggal', 'eq', t]] }), dbList('absensi', { f: [['tanggal', 'eq', t]] }), dbList('absensi_harian', { f: [['tanggal', 'eq', t]] })]);
+      const [jur, abs, har] = await Promise.all([dbList('jurnal', { f: [['tanggal', 'eq', t], ...taF()] }), dbList('absensi', { f: [['tanggal', 'eq', t], ...taF()] }), dbList('absensi_harian', { f: [['tanggal', 'eq', t], ...taF()] })]);
       const seen = new Set();
       D.kelas.filter(k => k.guru_kelas_id === ME()).forEach(k => { if (!har.some(a => a.kelas_id === k.id)) n.push({ t: `Absensi harian kelas ${k.nama} belum diisi`, go: 'absensi' }); });
       jd.forEach(j => {
@@ -1688,9 +1736,9 @@ PAGES.dashboard = {
     const lm = new Date(d0.getFullYear(), d0.getMonth() - 1, 1), lmEnd = dstr(new Date(lm.getFullYear(), lm.getMonth(), Math.min(d0.getDate(), new Date(d0.getFullYear(), d0.getMonth(), 0).getDate())));
     const wk = Number(S.dashWk) || 0, w0 = addDays(sel, 1 - hi + 7 * wk), w1 = addDays(w0, 6);
     const [jur, abs, jm, jmLalu, har, jw, foto] = await Promise.all([
-      dbList('jurnal', { f: [['tanggal', 'eq', sel]] }), dbList('absensi', { f: [['tanggal', 'eq', sel]] }),
-      dbCount('jurnal', [['tanggal', 'gte', mStart], ['tanggal', 'lte', t]]), dbCount('jurnal', [['tanggal', 'gte', dstr(lm)], ['tanggal', 'lte', lmEnd]]),
-      dbList('absensi_harian', { f: [['tanggal', 'eq', sel]] }), dbList('jurnal', { f: [['tanggal', 'gte', w0], ['tanggal', 'lte', w1]] }), fotoMuat()
+      dbList('jurnal', { f: [['tanggal', 'eq', sel], ...taF()] }), dbList('absensi', { f: [['tanggal', 'eq', sel], ...taF()] }),
+      dbCount('jurnal', [['tanggal', 'gte', mStart], ['tanggal', 'lte', t], ...taF()]), dbCount('jurnal', [['tanggal', 'gte', dstr(lm)], ['tanggal', 'lte', lmEnd], ...taF()]),
+      dbList('absensi_harian', { f: [['tanggal', 'eq', sel], ...taF()] }), dbList('jurnal', { f: [['tanggal', 'gte', w0], ['tanggal', 'lte', w1], ...taF()] }), fotoMuat()
     ]);
     const ses = sessionsOf(hi, jur, abs, har); S._ses = ses;
     const aktif = D.siswa.filter(s => s.aktif !== false), hx = har.length ? har : abs, hN = hx.filter(a => a.status === 'H' || a.status === 'D').length;
@@ -1857,7 +1905,7 @@ EDIT.siswa = id => {
 };
 function siswaFiltered() {
   const f = S.sf, q = (f.q || '').toLowerCase();
-  return D.siswa.filter(s => (!f.kelas || s.kelas_id === f.kelas) && (!f.bim || (f.bim === 'ya' ? !!gkOf(s.kelas_id) : !gkOf(s.kelas_id))) && (!q || s.nama.toLowerCase().includes(q) || String(s.nis || '').includes(q) || String(s.nisn || '').includes(q)));
+  return D.siswa.filter(s => (f.kelas === LULUS ? !!s.lulus_tahun : !s.lulus_tahun && (!f.kelas || s.kelas_id === f.kelas)) && (!f.bim || (f.bim === 'ya' ? !!gkOf(s.kelas_id) : !gkOf(s.kelas_id))) && (!q || s.nama.toLowerCase().includes(q) || String(s.nis || '').includes(q) || String(s.nisn || '').includes(q)));
 }
 function siswaList() {
   const list = siswaFiltered().sort((a, b) => (K(a.kelas_id)?.nama || 'zz').localeCompare(K(b.kelas_id)?.nama || 'zz') || byNama(a, b));
@@ -1865,13 +1913,13 @@ function siswaList() {
   const slice = list.slice((S.sf.page - 1) * per, S.sf.page * per), sel = S.sf.sel;
   S._sfIds = slice.map(s => s.id);
   const allSel = slice.length && slice.every(s => sel.has(s.id));
-  const adm = isAdmin(), gkK = kelasGK(), ubah = s => adm || gkK.some(k => k.id === s.kelas_id), kolAksi = adm || gkK.length;
+  const adm = isAdmin() && !S.arsip, gkK = S.arsip ? [] : kelasGK(), ubah = s => adm || gkK.some(k => k.id === s.kelas_id), kolAksi = adm || gkK.length;   // arsip tahun lalu: hanya lihat
   const bulk = adm && sel.size ? `<div class="bulk"><span>${sel.size} dipilih</span><span class="sp"></span><button class="btn sm" data-act="bulkKelas">Pindah kelas</button><button class="btn bad sm" data-act="bulkDel">${ic('trash', 14)} Hapus</button><button class="btn ghost sm" data-act="bulkClear">Batal</button></div>` : '';
   if (!list.length) return bulk + empty('users', D.siswa.length ? 'Tidak ada siswa yang cocok' : 'Belum ada data siswa', D.siswa.length ? 'Ubah filter pencarian Anda.' : (adm || gkK.length ? 'Tambahkan manual atau impor dari Excel/CSV.' : 'Siswa muncul setelah Admin menetapkan mapel & kelas Anda di menu Mapel & TP.'));
   return `${bulk}<div class="tbl-wrap"><table class="tbl"><thead><tr>${adm ? `<th class="c"><input type="checkbox" class="cb" data-act="selAll" ${allSel ? 'checked' : ''}></th>` : ''}<th>NIS</th><th>Nama</th><th class="c">L/P</th><th>Kelas</th><th>Guru Kelas</th>${kolAksi ? '<th></th>' : ''}</tr></thead><tbody>
   ${slice.map(s => `<tr>${adm ? `<td class="c"><input type="checkbox" class="cb" data-act="selRow" data-id="${s.id}" ${sel.has(s.id) ? 'checked' : ''}></td>` : ''}<td class="muted">${esc(s.nis || '-')}</td>
   <td><div class="who">${avatar(s.nama)}<div><b>${esc(s.nama)}</b><small>${esc(s.nama_ortu || '')}${s.no_hp_ortu ? ' \u2022 ' + esc(s.no_hp_ortu) : ''}</small></div></div></td><td class="c">${s.jk}</td>
-  <td>${s.kelas_id ? `<span class="badge b-vio">${esc(K(s.kelas_id)?.nama || '-')}</span>` : '<span class="muted">-</span>'}${s.aktif === false ? ' <span class="badge b-bad">Nonaktif</span>' : ''}</td>
+  <td>${s.kelas_id ? `<span class="badge b-vio">${esc(K(s.kelas_id)?.nama || '-')}</span>` : '<span class="muted">-</span>'}${s.lulus_tahun ? ` <span class="badge b-ok">Lulus ${esc(s.lulus_tahun)}</span>` : s.aktif === false ? ' <span class="badge b-bad">Nonaktif</span>' : ''}${s._rw === 'tinggal' ? ' <span class="badge b-warn">Tidak naik</span>' : ''}</td>
   <td>${gkOf(s.kelas_id) ? (adm ? esc(guruShort(gkOf(s.kelas_id))) : gkOf(s.kelas_id) === ME() ? '<span class="badge b-ok">Kelas saya</span>' : '<span class="muted">Guru kelas lain</span>') : '<span class="muted">-</span>'}</td>
   ${kolAksi ? `<td class="r">${ubah(s) ? `<button class="ib" data-act="edit" data-t="siswa" data-id="${s.id}" title="Ubah / lengkapi identitas">${ic('edit', 16)}</button>` : ''}${adm ? `<button class="ib bad" data-act="del" data-t="siswa" data-id="${s.id}" data-rl="siswa" data-msg="Hapus siswa ${esc(s.nama)}? Absensi, nilai dan catatan bimbingannya ikut terhapus." title="Hapus">${ic('trash', 16)}</button>` : ''}</td>` : ''}</tr>`).join('')}
   </tbody></table></div>
@@ -1881,12 +1929,15 @@ const refreshSiswaList = () => { const l = $('#sList'); if (l) l.innerHTML = sis
 PAGES.siswa = {
   async render() {
     const f = S.sf;
-    const kelola = isAdmin() || kelasGK().length;   // Admin & guru kelas: impor, ekspor, tambah siswa
-    return `${phead('Data Siswa', `${D.siswa.length} siswa`, kelola ? `<button class="btn" data-act="impOpen">${ic('ul', 16)} Impor</button><button class="btn" data-act="siswaCsv">${ic('dl', 16)} Ekspor</button><button class="btn pri" data-act="edit" data-t="siswa">${ic('plus', 16)} Tambah Siswa</button>` : `${roTag('Hanya lihat')}<button class="btn" data-act="siswaCsv">${ic('dl', 16)} Ekspor</button>`)}
+    const kelola = (isAdmin() || kelasGK().length) && !S.arsip;   // Admin & guru kelas: impor, ekspor, tambah siswa
+    const nAlumni = D.siswa.filter(s => s.lulus_tahun).length;
+    if (f.kelas === LULUS && !nAlumni) f.kelas = '';
+    return `${phead('Data Siswa', `${D.siswa.length - nAlumni} siswa${nAlumni ? ` • ${nAlumni} lulus` : ''}`, kelola ? `${isAdmin() ? `<button class="btn" data-act="naikBuka">${ic('grad', 16)} Kenaikan Kelas</button>` : ''}<button class="btn" data-act="impOpen">${ic('ul', 16)} Impor</button><button class="btn" data-act="siswaCsv">${ic('dl', 16)} Ekspor</button><button class="btn pri" data-act="edit" data-t="siswa">${ic('plus', 16)} Tambah Siswa</button>` : `${roTag('Hanya lihat')}<button class="btn" data-act="siswaCsv">${ic('dl', 16)} Ekspor</button>`)}
+    ${S.arsip ? `<div class="note" style="margin:0 0 14px">Anda membuka <b>tahun pelajaran ${esc(S.arsip)}</b> yang sudah ditutup lewat Kenaikan Kelas. Murid ditampilkan di kelas mereka pada tahun itu, sehingga nilai, rapor, dan daftar hadir tahun itu tetap lengkap. Data siswa hanya dapat diubah di tahun pelajaran berjalan.</div>` : ''}
     ${!isAdmin() && kelola ? `<div class="note" style="margin:0 0 14px">Sebagai guru kelas, Anda dapat menambah, mengimpor, dan mengubah data murid <b>${esc(kelasGK().map(k => 'Kelas ' + k.nama).join(', '))}</b>, termasuk identitas untuk Pelengkap Rapor (tombol ${ic('edit', 13)} di tiap murid). Pindah kelas dan hapus murid dilakukan Admin.</div>` : ''}
     <div class="card"><div class="toolbar">
       <input class="inp" id="sfq" data-in="sfq" placeholder="Cari nama / NIS\u2026" value="${esc(f.q)}">
-      <select class="inp" data-ch="sfKelas">${optHTML(D.kelas.map(k => ({ v: k.id, l: k.nama })), f.kelas, 'Semua kelas')}</select>
+      <select class="inp" data-ch="sfKelas">${optHTML([...D.kelas.map(k => ({ v: k.id, l: k.nama })), ...(nAlumni ? [{ v: LULUS, l: `Sudah lulus (${nAlumni})` }] : [])], f.kelas, 'Semua kelas')}</select>
       <select class="inp" data-ch="sfBim">${optHTML([{ v: 'ya', l: 'Kelas sudah ada guru kelas' }, { v: 'tidak', l: 'Kelas belum ada guru kelas' }], f.bim, 'Semua status guru kelas')}</select>
     </div><div id="sList">${siswaList()}</div></div>`;
   }
@@ -2350,7 +2401,7 @@ EDIT.jurnal = async (id, ds = {}) => {
     values: rec ? { ...rec, km: recKm } : { tanggal: ds.tanggal || today(), km: pre, jam_ke: ds.jam_ke || '' },
     onSubmit: async v => {
       const [kelas_id, mapel_id] = kmSplit(v.km), { km, ...rest } = v, row = { ...rest, kelas_id, mapel_id };
-      if (rec) await dbUpdate('jurnal', rec.id, row); else await dbInsert('jurnal', [row]);
+      if (rec) await dbUpdate('jurnal', rec.id, row); else await dbInsert('jurnal', [{ ...row, tahun_ajaran_id: taId() }]);
       toast('Jurnal tersimpan'); renderView(true);
     },
     onDelete: rec ? async () => { await dbDelete('jurnal', [['id', 'eq', rec.id]]); toast('Jurnal dihapus'); renderView(true); } : null
@@ -2358,7 +2409,7 @@ EDIT.jurnal = async (id, ds = {}) => {
 };
 async function jurnalRows() {
   const j = S.jr; j.bln = j.bln || today().slice(0, 7);
-  const [a, b] = monthRange(j.bln), f = [['tanggal', 'gte', a], ['tanggal', 'lte', b]];
+  const [a, b] = monthRange(j.bln), f = [['tanggal', 'gte', a], ['tanggal', 'lte', b], ...taF()];
   if (j.kelas) f.push(['kelas_id', 'eq', j.kelas]); if (j.mapel) f.push(['mapel_id', 'eq', j.mapel]);
   S._jrRows = await dbList('jurnal', { f, order: [['tanggal', false], ['created_at', false]] });
   if (isAdmin() && j.guru) S._jrRows = S._jrRows.filter(r => guruIdOf(r.mapel_id, r.kelas_id) === j.guru);
@@ -2409,7 +2460,7 @@ async function abInput() {
   if (!kelas || !mapel) return empty('check', 'Belum ada absensi untuk Anda', 'Absensi harian diisi oleh guru kelas; absensi per mapel diisi guru mapel (mis. PAI, PJOK). Admin menetapkannya di Data Kelas & Mapel & TP.');
   const sis = D.siswa.filter(s => s.kelas_id === kelas && s.aktif !== false).sort(byNama);
   if (!sis.length) return empty('users', 'Kelas ini belum memiliki siswa', 'Admin perlu menambahkan atau mengimpor siswa terlebih dahulu.');
-  const ex = await dbList(har ? 'absensi_harian' : 'absensi', { f: [['tanggal', 'eq', tgl], ['kelas_id', 'eq', kelas], ...(har ? [] : [['mapel_id', 'eq', mapel]])] });
+  const ex = await dbList(har ? 'absensi_harian' : 'absensi', { f: [['tanggal', 'eq', tgl], ['kelas_id', 'eq', kelas], ...(har ? [] : [['mapel_id', 'eq', mapel]]), ...taF()] });
   const em = new Map(ex.map(x => [x.siswa_id, x]));
   S.ab.stat = {}; sis.forEach(s => { const e = em.get(s.id); S.ab.stat[s.id] = { st: e ? e.status : 'H', ket: e?.keterangan || '' }; });
   S.ab.saved = ex.length > 0;
@@ -2429,11 +2480,13 @@ ACT.abSet = el => {
 INP.abKet = el => { if (S.ab.stat[el.dataset.sid]) S.ab.stat[el.dataset.sid].ket = el.value; };
 ACT.abAll = () => { Object.values(S.ab.stat).forEach(x => x.st = 'H'); $$('tr[data-sid]').forEach(tr => tr.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.st === 'H'))); $('#abCnt').innerHTML = abCountsHTML(); };
 ACT.abSave = async el => {
-  const { tgl, kelas, mapel } = S.ab; el.disabled = true;
+  const { tgl, kelas, mapel } = S.ab, ta = taId();
+  if (!ta) { toast('Admin perlu mengaktifkan tahun ajaran & semester di Pengaturan terlebih dahulu.', 'bad'); return; }
+  el.disabled = true;
   try {
     const har = mapel === HARIAN;
-    const rows = Object.entries(S.ab.stat).map(([siswa_id, x]) => ({ tanggal: tgl, kelas_id: kelas, ...(har ? {} : { mapel_id: mapel }), siswa_id, status: x.st, keterangan: x.ket ? x.ket.trim() || null : null }));
-    if (har) await dbUpsert('absensi_harian', rows, 'tanggal,siswa_id'); else await dbUpsert('absensi', rows, 'tanggal,kelas_id,mapel_id,siswa_id');
+    const rows = Object.entries(S.ab.stat).map(([siswa_id, x]) => ({ tahun_ajaran_id: ta, tanggal: tgl, kelas_id: kelas, ...(har ? {} : { mapel_id: mapel }), siswa_id, status: x.st, keterangan: x.ket ? x.ket.trim() || null : null }));
+    if (har) await dbUpsert('absensi_harian', rows, 'tahun_ajaran_id,tanggal,siswa_id'); else await dbUpsert('absensi', rows, 'tahun_ajaran_id,tanggal,kelas_id,mapel_id,siswa_id');
     toast(`Absensi ${rows.length} siswa tersimpan`); renderView(true);
   } catch (e) { toastErr(e); el.disabled = false; }
 };
@@ -2456,7 +2509,7 @@ const abTglLong = s => { const d = pd(s); return `${d.getDate()} ${BLN[d.getMont
 async function abRekapData() {
   const r = S.ab.rk; if (!r.kelas || !r.mapel) return null;
   const [y, m] = r.bulan.split('-').map(Number), nd = new Date(y, m, 0).getDate(), har = r.mapel === HARIAN;
-  const f = [['kelas_id', 'eq', r.kelas], ['tanggal', 'gte', `${r.bulan}-01`], ['tanggal', 'lte', `${r.bulan}-${String(nd).padStart(2, '0')}`]];
+  const f = [['kelas_id', 'eq', r.kelas], ['tanggal', 'gte', `${r.bulan}-01`], ['tanggal', 'lte', `${r.bulan}-${String(nd).padStart(2, '0')}`], ...taF()];
   if (!har) f.push(['mapel_id', 'eq', r.mapel]);
   const data = await dbList(har ? 'absensi_harian' : 'absensi', { f, order: [['tanggal']] });
   const sis = D.siswa.filter(s => s.kelas_id === r.kelas && s.aktif !== false).sort(byNama);
@@ -2761,7 +2814,7 @@ function rpAbsenFrom(rows, c, har) {
   return { m, hari: new Set(r2.map(r => r.tanggal)).size, sumber: har ? 'Absensi Harian (guru kelas)' : 'Absensi per mapel' };
 }
 async function rpAbsen(c, kelas, mapel) {
-  const har = mTipe(M(mapel)) === 'kelas', f = [['kelas_id', 'eq', kelas], ['tanggal', 'gte', c.dari], ['tanggal', 'lte', c.sampai]];
+  const har = mTipe(M(mapel)) === 'kelas', f = [['kelas_id', 'eq', kelas], ['tanggal', 'gte', c.dari], ['tanggal', 'lte', c.sampai], ...taF()];
   if (!har) f.push(['mapel_id', 'eq', mapel]);
   return rpAbsenFrom(await dbList(har ? 'absensi_harian' : 'absensi', { f }), c, har);
 }
@@ -2857,7 +2910,7 @@ async function rpSemuaData(kelas) {
   });
   const auto = [...recs].filter(([, x]) => x.cfg.absen === 'auto'), hMap = mid => mTipe(M(mid)) === 'kelas';
   let dari = '9999-12-31', sampai = '0000-01-01'; auto.forEach(([, x]) => { if (x.cfg.dari < dari) dari = x.cfg.dari; if (x.cfg.sampai > sampai) sampai = x.cfg.sampai; });
-  const af = [['kelas_id', 'eq', kelas], ['tanggal', 'gte', dari], ['tanggal', 'lte', sampai]], mMapel = auto.filter(([mid]) => !hMap(mid)).map(([mid]) => mid);
+  const af = [['kelas_id', 'eq', kelas], ['tanggal', 'gte', dari], ['tanggal', 'lte', sampai], ...taF()], mMapel = auto.filter(([mid]) => !hMap(mid)).map(([mid]) => mid);
   if (rV) qcSeedIn('rapor_nilai', 'rapor_id', [...recs.values()].map(x => x.rec.id), rV);
   if (jV) qcSeedIn('analisis_jawaban', 'analisis_id', [...recs.values()].flatMap(x => [x.cfg.asts_src, x.cfg.asas_src]), jV);
   const [nilai, rnAll, jwAll, har, abs] = await Promise.all([
@@ -3835,7 +3888,7 @@ async function crBase(kelas) {
   let catErr = null;
   const [cat, har, kk] = await Promise.all([
     ta && sis.length ? dbList('rapor_catatan', { f: [['tahun_ajaran_id', 'eq', ta.id], ['siswa_id', 'in', sis.map(s => s.id)]] }).catch(e => { catErr = e; console.warn('rapor_catatan:', e); return []; }) : [],
-    dbList('absensi_harian', { f: [['kelas_id', 'eq', kelas], ['tanggal', 'gte', dari], ['tanggal', 'lte', sampai]] }),
+    dbList('absensi_harian', { f: [['kelas_id', 'eq', kelas], ['tanggal', 'gte', dari], ['tanggal', 'lte', sampai], ...taF()] }),
     ta ? kkLoad(kelas, ta).catch(e => { console.warn('kokurikuler:', e); return null; }) : null
   ]);
   const auto = new Map(); har.forEach(r => { const o = auto.get(r.siswa_id) || { S: 0, I: 0, A: 0 }; if (o[r.status] != null) o[r.status]++; auto.set(r.siswa_id, o); });
@@ -4843,7 +4896,7 @@ EDIT.bimbingan = async (id, ds = {}) => {
       { k: 'status', l: 'Status', t: 'select', req: 1, o: ['Baru', 'Proses', 'Selesai'].map(a => ({ v: a, l: a })) }],
     values: rec || { siswa_id: ds.sid || S.bim.sid || sisOpts[0].v, tanggal: today(), aspek: ds.aspek && ASPEK.includes(ds.aspek) ? ds.aspek : (ASPEK.includes(S.bim.aspek) ? S.bim.aspek : 'Akademik'), status: 'Baru' },
     onSubmit: async v => {
-      if (rec) await dbUpdate('bimbingan', rec.id, v); else await dbInsert('bimbingan', [v]);
+      if (rec) await dbUpdate('bimbingan', rec.id, v); else await dbInsert('bimbingan', [{ ...v, tahun_ajaran_id: taId() }]);
       S.bim.sid = v.siswa_id; toast('Catatan bimbingan tersimpan'); renderView(true);
     },
     onDelete: rec ? async () => { await dbDelete('bimbingan', [['id', 'eq', rec.id]]); toast('Catatan dihapus'); renderView(true); } : null
@@ -4851,7 +4904,7 @@ EDIT.bimbingan = async (id, ds = {}) => {
 };
 PAGES.bimbingan = {
   async render() {
-    S._bim = await dbList('bimbingan', { order: [['tanggal', false], ['created_at', false]] });
+    S._bim = await dbList('bimbingan', { f: taF(), order: [['tanggal', false], ['created_at', false]] });
     const b = S.bim, adm = isAdmin(), wali = waliList().filter(s => (!b.kelas || s.kelas_id === b.kelas) && (!b.guru || gkOf(s.kelas_id) === b.guru)).sort((x, y) => (K(x.kelas_id)?.nama || '').localeCompare(K(y.kelas_id)?.nama || '') || byNama(x, y));
     const ids = new Set(waliList().map(s => s.id)), notes = S._bim.filter(n => ids.has(n.siswa_id));
     const cnt = a => notes.filter(n => n.aspek === a).length;
@@ -5008,10 +5061,139 @@ EDIT.ta = id => {
   if (!adminOnly()) return; const rec = id ? D.tahun_ajaran.find(t => t.id === id) : null;
   crudForm({ table: 'tahun_ajaran', title: 'Tahun Ajaran', rec, rl: ['tahun_ajaran'], defaults: { semester: 'Ganjil', aktif: false }, fields: [{ k: 'tahun', l: 'Tahun Ajaran', req: 1, ph: '2026/2027' }, { k: 'semester', l: 'Semester', t: 'select', req: 1, o: [{ v: 'Ganjil', l: 'Ganjil' }, { v: 'Genap', l: 'Genap' }] }], after: () => { renderShell(); go('pengaturan'); } });
 };
+/* ---- Ganti semester aktif. Data tiap semester disimpan terpisah (kolom tahun_ajaran_id), jadi tidak ada yang dihapus:
+   semester baru mulai kosong, dan data semester lama tampil lagi saat semester itu diaktifkan kembali. ---- */
+const TA_STATE = ['_pl', '_tpEdit', '_rk', '_pgmD', '_anRec', '_rp', '_kkD', '_cr', '_cp', '_rpH', '_anH', '_jrRows', '_bim', '_kkN', '_kkK', '_tpAll', '_ses', '_kktp', '_anList', '_anKktp'];
+function taReset() { qcClear(); TA_STATE.forEach(k => { delete S[k]; }); if (S.an) S.an.id = ''; if (S.kk) S.kk.keg = ''; }
+async function taJadikan(id) {
+  for (const t of D.tahun_ajaran.filter(t => t.aktif && t.id !== id)) await dbUpdate('tahun_ajaran', t.id, { aktif: false });
+  await dbUpdate('tahun_ajaran', id, { aktif: true });
+  taReset(); await reload('tahun_ajaran'); await reload('siswa'); renderShell(); go('pengaturan');
+}
 ACT.taAktif = async el => {
   if (!adminOnly()) return;
-  try { for (const t of D.tahun_ajaran.filter(t => t.aktif && t.id !== el.dataset.id)) await dbUpdate('tahun_ajaran', t.id, { aktif: false }); await dbUpdate('tahun_ajaran', el.dataset.id, { aktif: true }); await reload('tahun_ajaran'); toast('Tahun ajaran aktif diubah'); renderShell(); go('pengaturan'); } catch (e) { toastErr(e); }
+  try { await taJadikan(el.dataset.id); const t = taAktif(); toast(`Aktif: ${t.tahun} semester ${t.semester}`); } catch (e) { toastErr(e); }
 };
+const SEM_DATA = 'jurnal mengajar, daftar hadir, nilai & TP, rapor (catatan, ekskul, kenaikan), analisis soal, kokurikuler, dan bimbingan siswa';
+function semCardHTML() {
+  const ta = taAktif(); if (!ta) return '';
+  return `<div class="card sem-card"><div class="sem-hd"><div class="sem-now"><small>Semester aktif</small><b>${esc(ta.tahun)} • ${esc(ta.semester)}</b></div>
+    <div class="tabs sem-tabs">${['Ganjil', 'Genap'].map(x => `<button class="tab ${ta.semester === x ? 'on' : ''}" ${ta.semester === x ? 'disabled' : `data-act="semPindah" data-v="${x}"`}>Semester ${x}</button>`).join('')}</div></div>
+    ${naikInfoHTML()}
+    <p class="muted">Data ${SEM_DATA} disimpan terpisah per semester. Saat pindah semester, data tersebut mulai kosong; data semester sebelumnya tidak dihapus dan tampil lagi saat semester itu diaktifkan kembali. Data siswa, kelas, mapel, jadwal, jam pelajaran, kalender pendidikan, dan akun guru tetap sama.</p></div>`;
+}
+ACT.semPindah = el => {
+  if (!adminOnly()) return; const ta = taAktif(), sem = el.dataset.v; if (!ta || ta.semester === sem) return;
+  openModal(`Pindah ke Semester ${sem}`, `<p style="margin:0 0 10px">Tahun pelajaran <b>${esc(ta.tahun)}</b>: semester aktif diganti dari <b>${esc(ta.semester)}</b> ke <b>${sem}</b> untuk Admin dan semua guru.</p>
+    <ul class="sem-li"><li><b>Mulai kosong</b> di semester ${sem}: ${SEM_DATA}.</li><li><b>Tetap tersimpan:</b> semua data semester ${esc(ta.semester)}. Tampil lagi bila semester ${esc(ta.semester)} diaktifkan kembali.</li><li><b>Tidak berubah:</b> data siswa, kelas, mapel, jadwal, jam pelajaran, kalender pendidikan, dan akun guru.</li></ul>
+    <div class="m-f" style="padding:16px 0 0"><span class="sp"></span><button class="btn ghost" data-act="closeModal">Batal</button><button class="btn pri" data-act="semGo" data-v="${sem}">Pindah ke Semester ${sem}</button></div>`);
+};
+ACT.semGo = async el => {
+  if (!adminOnly()) return; const ta = taAktif(), sem = el.dataset.v; if (!ta) return;
+  el.disabled = true;
+  try {
+    let t = D.tahun_ajaran.find(x => x.tahun === ta.tahun && x.semester === sem);
+    if (!t) [t] = await dbInsert('tahun_ajaran', [{ tahun: ta.tahun, semester: sem, aktif: false }]);
+    await taJadikan(t.id); closeModal(); toast(`Semester ${sem} ${ta.tahun} sekarang aktif`);
+  } catch (e) { toastErr(e); el.disabled = false; }
+};
+/* ============================ KENAIKAN KELAS ============================
+   Admin memproses di akhir tahun pelajaran: murid naik ke kelas tujuan (data siswa ikut, tidak diketik ulang),
+   kelas akhir lulus, murid yang tidak naik tetap di kelasnya, lalu tahun pelajaran baru semester Ganjil aktif.
+   Susunan kelas tahun lama dicatat di riwayat_kelas sehingga nilai & rapor tahun lama tetap bisa dibuka. */
+const LULUS = '__lulus';
+const tahunBerikut = t => { const m = String(t || '').match(/(\d{4})\D+(\d{4})/); return m ? `${+m[1] + 1}/${+m[2] + 1}` : ''; };
+const tahunSebelum = t => { const m = String(t || '').match(/(\d{4})\D+(\d{4})/); return m ? `${+m[1] - 1}/${+m[2] - 1}` : ''; };
+const kSuffix = k => String(k?.nama || '').toUpperCase().replace(/^KELAS\s*/, '').trim().replace(/^(\d+|VI|IV|V|III|II|I)(?![A-Z]{2})/, '').replace(/[^A-Z0-9]/g, '');
+function naikTujuan(k) {   // kelas tujuan otomatis: tingkat + 1 dengan rombel yang sama (4A → 5A); kelas 6 → lulus
+  const t = tingkatOf(k.id); if (!t) return '';
+  if (t >= 6) return LULUS;
+  const cand = D.kelas.filter(x => tingkatOf(x.id) === t + 1), sama = cand.find(x => kSuffix(x) === kSuffix(k));
+  return sama ? sama.id : cand.length === 1 ? cand[0].id : '';
+}
+const tidakNaikTeks = s => /tidak\s+naik|tinggal|tidak\s+lulus|belum\s+naik/i.test(String(s || ''));
+let NAIK_INFO = null;   // { tahun, n } kenaikan kelas tahun lalu yang sudah diproses (untuk tombol Batalkan)
+function naikInfoHTML() {
+  const ta = taAktif(); if (!ta) return '';
+  if (S.arsip) {
+    const baru = D.tahun_ajaran.filter(t => t.tahun > ta.tahun).sort((a, b) => a.tahun < b.tahun ? 1 : -1)[0];
+    return `<div class="note" style="margin:0 0 10px">Tahun pelajaran <b>${esc(ta.tahun)}</b> sudah ditutup lewat Kenaikan Kelas: murid tampil di kelas mereka pada tahun itu.${baru ? ` <button class="btn sm" data-act="taAktif" data-id="${(D.tahun_ajaran.find(t => t.tahun === baru.tahun && t.aktif) || D.tahun_ajaran.find(t => t.tahun === baru.tahun && t.semester === 'Ganjil') || baru).id}">Kembali ke ${esc(baru.tahun)}</button>` : ''}</div>`;
+  }
+  const info = NAIK_INFO && NAIK_INFO.tahun === tahunSebelum(ta.tahun) && NAIK_INFO.n ? NAIK_INFO : null;
+  return `<div class="naik-row"><div><b>Kenaikan Kelas</b><small>${ta.semester === 'Genap' ? `Akhir tahun pelajaran ${esc(ta.tahun)}: murid naik ke kelas berikutnya beserta seluruh datanya, kelas 6 lulus, lalu ${esc(tahunBerikut(ta.tahun))} semester Ganjil dimulai.` : `Diproses di akhir tahun pelajaran, setelah rapor semester Genap selesai.`}${info ? ` Kenaikan kelas ${esc(info.tahun)} \u2192 ${esc(ta.tahun)} sudah diproses (${info.n} murid).` : ''}</small></div>
+    <div class="naik-acts">${info ? `<button class="btn sm ghost" data-act="naikBatal" data-v="${esc(info.tahun)}">Batalkan</button>` : ''}<button class="btn sm ${ta.semester === 'Genap' ? 'pri' : ''}" data-act="naikBuka">${ic('grad', 15)} Kenaikan Kelas</button></div></div>`;
+}
+async function naikInfoMuat() {   // dipanggil saat membuka Pengaturan → Tahun Ajaran (Admin)
+  const ta = taAktif(), prev = ta && tahunSebelum(ta.tahun);
+  NAIK_INFO = prev && !S.arsip ? { tahun: prev, n: await dbCount('riwayat_kelas', [['tahun', 'eq', prev]]).catch(() => 0) } : null;
+}
+ACT.naikBuka = async () => {
+  if (!adminOnly()) return;
+  const ta = taAktif(); if (!ta) { toast('Tambahkan dan aktifkan tahun ajaran terlebih dahulu.', 'bad'); return; }
+  if (S.arsip) { toast(`Tahun pelajaran ${S.arsip} sudah diproses kenaikan kelasnya.`, 'bad'); return; }
+  const baru = tahunBerikut(ta.tahun); if (!baru) { toast('Format tahun ajaran harus seperti 2026/2027.', 'bad'); return; }
+  if (await dbCount('riwayat_kelas', [['tahun', 'eq', ta.tahun]])) { toast(`Kenaikan kelas ${ta.tahun} sudah pernah diproses.`, 'bad'); return; }
+  const genap = D.tahun_ajaran.find(t => t.tahun === ta.tahun && t.semester === 'Genap');
+  const cat = genap ? await dbList('rapor_catatan', { f: [['tahun_ajaran_id', 'eq', genap.id]] }).catch(() => []) : [], ket = new Map(cat.map(c => [c.siswa_id, c.kenaikan]));
+  const kls = D.kelas.filter(k => sisKelas(k.id).length);
+  if (!kls.length) { toast('Belum ada murid aktif di kelas mana pun.', 'bad'); return; }
+  S._naik = { tahun: ta.tahun, baru };
+  const kOpt = (k, v) => `<option value="">Tetap di kelas ini</option>${D.kelas.filter(x => x.id !== k.id).map(x => `<option value="${x.id}"${v === x.id ? ' selected' : ''}>Naik ke ${esc(x.nama)}</option>`).join('')}<option value="${LULUS}"${v === LULUS ? ' selected' : ''}>Lulus (tamat)</option>`;
+  const rows = kls.map(k => {
+    const sis = sisKelas(k.id), v = naikTujuan(k), tn = sis.filter(s => tidakNaikTeks(ket.get(s.id))).length;
+    return `<div class="naik-k" data-kid="${k.id}"><div class="naik-kh"><b>Kelas ${esc(k.nama)}</b><span class="muted">${sis.length} murid</span><select class="inp" data-naik-to="${k.id}" aria-label="Tujuan kelas ${esc(k.nama)}">${kOpt(k, v)}</select></div>
+      <details${tn ? ' open' : ''}><summary>Murid yang ikut: <b data-naik-n="${k.id}">${sis.length - tn}</b> dari ${sis.length}${tn ? ` \u2022 ${tn} tidak naik menurut rapor` : ''} <span class="muted">(hapus centang murid yang tidak naik)</span></summary>
+      <div class="naik-sis">${sis.map(s => { const kt = ket.get(s.id), no = tidakNaikTeks(kt); return `<label class="sw"><input type="checkbox" data-naik-s="${s.id}" data-k="${k.id}"${no ? '' : ' checked'}> ${esc(s.nama)}${kt ? ` <small class="${no ? 'naik-no' : 'muted'}">${esc(kt)}</small>` : ''}</label>`; }).join('')}</div></details></div>`;
+  }).join('');
+  openModal('Kenaikan Kelas', `<p style="margin:0 0 10px">Tahun pelajaran <b>${esc(ta.tahun)}</b> \u2192 <b>${esc(baru)}</b>. Murid yang naik pindah ke kelas tujuan dengan seluruh datanya (identitas, NIS/NISN, orang tua, wali). Nilai, rapor, dan daftar hadir ${esc(ta.tahun)} tetap tersimpan dengan susunan kelas lama.</p>
+    ${ta.semester === 'Ganjil' ? '<div class="note" style="margin:0 0 12px">Semester <b>Ganjil</b> masih aktif. Kenaikan kelas biasanya diproses setelah rapor semester Genap selesai.</div>' : ''}
+    <div class="naik-list">${rows}</div>
+    <p class="muted" style="margin:12px 0 0">Kelas tujuan dipilih otomatis dari nama kelas (mis. 4A \u2192 5A, kelas 6 \u2192 Lulus); ubah bila perlu. Murid yang tidak dicentang tetap di kelasnya. Setelah diproses, ${esc(baru)} semester Ganjil menjadi aktif. Bila ada yang salah, kenaikan kelas dapat dibatalkan di Pengaturan \u2192 Tahun Ajaran.</p>
+    <div class="m-f" style="padding:16px 0 0"><span class="sp"></span><button class="btn ghost" data-act="closeModal">Batal</button><button class="btn pri" data-act="naikGo">${ic('grad', 16)} Proses Kenaikan Kelas</button></div>`, { wide: true });
+  $$('#modal [data-naik-s]').forEach(el => el.addEventListener('change', () => { const kid = el.dataset.k, n = $$(`#modal [data-naik-s][data-k="${kid}"]:checked`).length, b = $(`#modal [data-naik-n="${kid}"]`); if (b) b.textContent = n; }));
+};
+ACT.naikGo = async el => {
+  if (!adminOnly() || !S._naik) return;
+  const data = [], c = { naik: 0, tinggal: 0, lulus: 0 }, kosong = [];
+  $$('#modal .naik-k').forEach(box => {
+    const kid = box.dataset.kid, to = box.querySelector('[data-naik-to]').value;
+    box.querySelectorAll('[data-naik-s]').forEach(cb => {
+      const st = !cb.checked || !to ? 'tinggal' : to === LULUS ? 'lulus' : 'naik'; c[st]++;
+      data.push({ siswa_id: cb.dataset.naikS, status: st, kelas_baru: st === 'naik' ? to : null });
+    });
+    if (!to) kosong.push(K(kid)?.nama);
+  });
+  const { tahun, baru } = S._naik;
+  const ok = await confirmBox(`Proses kenaikan kelas ${tahun} \u2192 ${baru}: ${c.naik} murid naik, ${c.lulus} lulus, ${c.tinggal} tetap di kelasnya${kosong.length ? ` (termasuk seluruh murid kelas ${kosong.join(', ')})` : ''}? Tahun pelajaran ${baru} semester Ganjil akan diaktifkan.`, 'Proses', { icon: 'grad', cls: 'pri' });
+  if (!ok) return;
+  el.disabled = true;
+  try {
+    const r = await dbRpc('proses_kenaikan_kelas', { p_tahun: tahun, p_tahun_baru: baru, p_data: data }) || c;
+    taReset(); await reload('tahun_ajaran', 'siswa'); closeModal(); S._naik = null; S.sf.kelas = ''; renderShell(); go('siswa');
+    toast(`Kenaikan kelas selesai: ${r.naik} naik, ${r.lulus} lulus, ${r.tinggal} tetap. Tahun pelajaran ${baru} semester Ganjil aktif.`);
+  } catch (e) { toastErr(e); el.disabled = false; }
+};
+ACT.naikBatal = async el => {
+  if (!adminOnly()) return; const t = el.dataset.v;
+  const ok = await confirmBox(`Batalkan kenaikan kelas ${t}? Semua murid kembali ke kelas mereka di ${t}, murid yang lulus aktif kembali, dan ${t} semester Genap diaktifkan lagi. Nilai & data lain tidak berubah.`, 'Batalkan Kenaikan', { icon: 'grad', cls: 'bad' });
+  if (!ok) return;
+  try {
+    const r = await dbRpc('batal_kenaikan_kelas', { p_tahun: t });
+    taReset(); NAIK_INFO = null; await reload('tahun_ajaran', 'siswa'); renderShell(); go('pengaturan');
+    toast(`Kenaikan kelas ${t} dibatalkan: ${r?.kembali ?? 0} murid kembali ke kelas lamanya.`);
+  } catch (e) { toastErr(e); }
+};
+// Guru (atau tab lain) melihat pergantian semester oleh Admin saat kembali ke aplikasi
+let TA_CEK = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !S.user || Date.now() - TA_CEK < 30000) return; TA_CEK = Date.now();
+  try {
+    const lama = taId(), baru = await dbFetch('tahun_ajaran', { order: ORD.tahun_ajaran || [] });
+    if (!baru.length || (baru.find(t => t.aktif) || baru[0]).id === lama) return;
+    taReset(); D.tahun_ajaran = baru; await reload('siswa'); renderShell(); await go(S.route || 'dashboard');
+    const t = taAktif(); toast(`Semester aktif sekarang ${t.tahun} ${t.semester}`);
+  } catch (e) { console.warn('cek semester:', e); }
+});
 EDIT.jam = id => {
   if (!adminOnly()) return;
   const rec = id ? D.jam_pelajaran.find(j => j.id === id) : null;
@@ -5090,7 +5272,7 @@ FORM.gantiPw = async f => {
 ACT.backup = async () => {
   try {
     const out = { dibuat: new Date().toISOString(), aplikasi: 'GuruKu' };
-    for (const t of ['sekolah', 'tahun_ajaran', 'kelas', 'siswa', 'mapel', 'penugasan', 'jam_pelajaran', 'jadwal', 'jurnal', 'absensi', 'absensi_harian', 'penilaian', 'nilai', 'rapor_setting', 'rapor_nilai', 'rapor_catatan', 'kokurikuler', 'kokurikuler_nilai', 'analisis_soal', 'analisis_jawaban', 'bimbingan']) out[t] = await dbList(t).catch(() => []);
+    for (const t of ['sekolah', 'tahun_ajaran', 'kelas', 'siswa', 'mapel', 'penugasan', 'jam_pelajaran', 'jadwal', 'jurnal', 'absensi', 'absensi_harian', 'penilaian', 'nilai', 'rapor_setting', 'rapor_nilai', 'rapor_catatan', 'kokurikuler', 'kokurikuler_nilai', 'analisis_soal', 'analisis_jawaban', 'bimbingan', 'riwayat_kelas', 'kalender_pendidikan']) out[t] = await dbList(t).catch(() => []);
     download(`cadangan-guruku-${today()}.json`, JSON.stringify(out, null, 1), 'application/json'); toast('Cadangan diunduh');
   } catch (e) { toastErr(e); }
 };
@@ -5101,8 +5283,8 @@ PAGES.pengaturan = {
     if (t === 'mapel' || t === 'penilaian') S.pg.tab = 'profil';
     let body = '';
     if (t === 'profil') body = `<div class="card">${roForm('profil', profilFields(), D.sekolah, 'Simpan Profil')}</div>${await profilLogoHTML()}`;
-    else if (t === 'ta') body = `<div class="card">${adm ? `<div class="toolbar"><button class="btn pri" data-act="edit" data-t="ta">${ic('plus', 16)} Tambah Tahun Ajaran</button></div>` : '<div class="note" style="margin:0 0 12px">Tahun ajaran hanya dapat diubah oleh Admin.</div>'}
-      ${D.tahun_ajaran.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tahun Ajaran</th><th>Semester</th><th>Status</th><th></th></tr></thead><tbody>${D.tahun_ajaran.map(x => `<tr><td><b>${esc(x.tahun)}</b></td><td>${esc(x.semester)}</td><td>${x.aktif ? '<span class="badge b-ok">\u2713 Aktif</span>' : '<span class="badge">Tidak aktif</span>'}</td><td class="r">${adm ? `${x.aktif ? '' : `<button class="btn sm" data-act="taAktif" data-id="${x.id}">Jadikan aktif</button>`}<button class="ib" data-act="edit" data-t="ta" data-id="${x.id}">${ic('edit', 16)}</button><button class="ib bad" data-act="del" data-t="tahun_ajaran" data-id="${x.id}" data-msg="Hapus tahun ajaran ini?">${ic('trash', 16)}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : empty('cal', 'Belum ada tahun ajaran', '')}</div>`;
+    else if (t === 'ta') { if (adm) await naikInfoMuat(); body = `${adm ? semCardHTML() : ''}<div class="card">${adm ? `<div class="toolbar"><button class="btn pri" data-act="edit" data-t="ta">${ic('plus', 16)} Tambah Tahun Ajaran</button></div>` : '<div class="note" style="margin:0 0 12px">Tahun ajaran hanya dapat diubah oleh Admin.</div>'}
+      ${D.tahun_ajaran.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tahun Ajaran</th><th>Semester</th><th>Status</th><th></th></tr></thead><tbody>${D.tahun_ajaran.map(x => `<tr><td><b>${esc(x.tahun)}</b></td><td>${esc(x.semester)}</td><td>${x.aktif ? '<span class="badge b-ok">\u2713 Aktif</span>' : '<span class="badge">Tidak aktif</span>'}</td><td class="r">${adm ? `${x.aktif ? '' : `<button class="btn sm" data-act="taAktif" data-id="${x.id}">Jadikan aktif</button>`}<button class="ib" data-act="edit" data-t="ta" data-id="${x.id}">${ic('edit', 16)}</button><button class="ib bad" data-act="del" data-t="tahun_ajaran" data-id="${x.id}" data-msg="Hapus ${esc(x.tahun)} semester ${esc(x.semester)}? Catatan rapor & kokurikuler semester ini ikut terhapus, dan nilai, jurnal, serta daftar hadirnya tidak akan tampil lagi.">${ic('trash', 16)}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : empty('cal', 'Belum ada tahun ajaran', '')}</div>`; }
     else if (t === 'jam') body = `<div class="card">${adm ? `<div class="toolbar"><button class="btn pri" data-act="edit" data-t="jam">${ic('plus', 16)} Tambah Jam</button></div>` : '<div class="note" style="margin:0 0 12px">Jam pelajaran hanya dapat diubah oleh Admin.</div>'}${D.jam_pelajaran.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="c">Jam ke-</th><th>Mulai</th><th>Selesai</th><th>Keterangan</th><th></th></tr></thead><tbody>${D.jam_pelajaran.map(j => `<tr><td class="c"><b>${j.jam_ke}</b></td><td>${hm(j.mulai)}</td><td>${hm(j.selesai)}</td><td class="muted">${esc(j.keterangan || '')}</td><td class="r">${adm ? `<button class="ib" data-act="edit" data-t="jam" data-id="${j.id}">${ic('edit', 16)}</button><button class="ib bad" data-act="del" data-t="jam_pelajaran" data-id="${j.id}" data-rl="jam_pelajaran" data-msg="Hapus jam ke-${j.jam_ke}?">${ic('trash', 16)}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : empty('clock', 'Belum ada jam pelajaran', '')}</div>`;
     else if (t === 'akun') {
       if (adm) {
